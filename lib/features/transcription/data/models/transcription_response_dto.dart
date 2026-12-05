@@ -3,7 +3,8 @@ import 'package:json_annotation/json_annotation.dart';
 
 part 'transcription_response_dto.g.dart';
 
-/// OpenAI `POST /audio/transcriptions` JSON response. Only `text` is read;
+/// Groq `POST /audio/transcriptions` JSON response (OpenAI-compatible).
+/// Only `text` is read;
 /// `usage` and any other fields are ignored.
 @JsonSerializable(createToJson: false)
 class TranscriptionResponseDto {

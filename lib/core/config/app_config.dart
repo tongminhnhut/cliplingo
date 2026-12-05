@@ -4,8 +4,8 @@ class AppConfig {
   const AppConfig({
     required this.baseUrl,
     required this.flavor,
-    this.openAiBaseUrl = defaultOpenAiBaseUrl,
-    this.openAiApiKey = '',
+    this.transcriptionBaseUrl = defaultTranscriptionBaseUrl,
+    this.transcriptionApiKey = '',
     this.transcriptionModel = defaultTranscriptionModel,
   });
 
@@ -15,19 +15,20 @@ class AppConfig {
   factory AppConfig.fromEnvironment() => const AppConfig(
     baseUrl: String.fromEnvironment('BASE_URL'),
     flavor: String.fromEnvironment('FLAVOR', defaultValue: 'dev'),
-    openAiBaseUrl: String.fromEnvironment(
-      'OPENAI_BASE_URL',
-      defaultValue: defaultOpenAiBaseUrl,
+    transcriptionBaseUrl: String.fromEnvironment(
+      'GROQ_BASE_URL',
+      defaultValue: defaultTranscriptionBaseUrl,
     ),
-    openAiApiKey: String.fromEnvironment('OPENAI_API_KEY'),
+    transcriptionApiKey: String.fromEnvironment('GROQ_API_KEY'),
     transcriptionModel: String.fromEnvironment(
       'TRANSCRIPTION_MODEL',
       defaultValue: defaultTranscriptionModel,
     ),
   );
 
-  static const String defaultOpenAiBaseUrl = 'https://api.openai.com/v1';
-  static const String defaultTranscriptionModel = 'gpt-4o-transcribe';
+  static const String defaultTranscriptionBaseUrl =
+      'https://api.groq.com/openai/v1';
+  static const String defaultTranscriptionModel = 'whisper-large-v3-turbo';
 
   /// Backend API base URL. Unused until the app has its own backend.
   final String baseUrl;
@@ -35,13 +36,14 @@ class AppConfig {
   /// `dev`, `staging` or `prod`.
   final String flavor;
 
-  /// OpenAI API base URL (`OPENAI_BASE_URL`), without a trailing slash.
-  final String openAiBaseUrl;
+  /// Groq API base URL (`GROQ_BASE_URL`), without a trailing slash. Groq
+  /// exposes an OpenAI-compatible `/audio/transcriptions` endpoint.
+  final String transcriptionBaseUrl;
 
-  /// OpenAI API key (`OPENAI_API_KEY`). Dev-only: a key compiled into the
+  /// Groq API key (`GROQ_API_KEY`). Dev-only: a key compiled into the
   /// app can be extracted, so a backend proxy is required before any public
   /// release (ADR-0003). Never log this value.
-  final String openAiApiKey;
+  final String transcriptionApiKey;
 
   /// Transcription model id (`TRANSCRIPTION_MODEL`).
   final String transcriptionModel;

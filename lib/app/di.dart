@@ -37,8 +37,8 @@ Future<void> configureDependencies(AppConfig config) async {
       final config = getIt<AppConfig>();
       return TranscriptionApi(
         getIt(),
-        baseUrl: config.openAiBaseUrl,
-        apiKey: config.openAiApiKey,
+        baseUrl: config.transcriptionBaseUrl,
+        apiKey: config.transcriptionApiKey,
         model: config.transcriptionModel,
       );
     })

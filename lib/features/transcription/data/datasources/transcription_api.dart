@@ -10,11 +10,11 @@ const Duration kTranscriptionReceiveTimeout = Duration(seconds: 180);
 /// Source language sent with every request (spec A12).
 const String kTranscriptionLanguage = 'zh';
 
-/// Path appended to `AppConfig.openAiBaseUrl`.
+/// Path appended to `AppConfig.transcriptionBaseUrl`.
 const String kTranscriptionPath = '/audio/transcriptions';
 
-/// OpenAI Audio Transcriptions client. The only class that knows the wire
-/// contract (spec "API contract").
+/// Groq Audio Transcriptions client (OpenAI-compatible wire contract). The
+/// only class that knows the wire contract (spec "API contract").
 ///
 /// The `Authorization` header is attached to this request only, never to
 /// the shared [Dio] options (ADR-0003).
