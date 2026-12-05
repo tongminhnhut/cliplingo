@@ -1,10 +1,13 @@
-import 'package:cliplingo/core/l10n/l10n.dart';
 import 'package:cliplingo/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
-/// Spinner + localized "Preparing your lesson…" (plan item #4, spec AC3).
+/// Spinner + a localized phase [message] (e.g. "Transcribing…",
+/// TASK-004 spec AC2).
 class LessonLoadingView extends StatelessWidget {
-  const LessonLoadingView({super.key});
+  const LessonLoadingView({required this.message, super.key});
+
+  /// Already localized.
+  final String message;
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +20,7 @@ class LessonLoadingView extends StatelessWidget {
             const CircularProgressIndicator(),
             const SizedBox(height: Spacing.s16),
             Text(
-              context.l10n.lessonLoadingMessage,
+              message,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyLarge,
             ),

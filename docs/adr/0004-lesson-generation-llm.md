@@ -1,7 +1,7 @@
 # ADR-0004: Lesson generation with an LLM (Groq chat completions)
 
 - **Date:** 2026-12-05
-- **Status:** Accepted
+- **Status:** Accepted. Partially superseded by ADR-0005 (§1 input is now timed segments with ids, not a raw transcript; §10 `ClipLessonArgs` and `MissingTranscriptFailure` removed; §11 the player now renders an external controller owned by `LessonView`).
 - **Task:** TASK-003 (plan item #1)
 
 ## Context

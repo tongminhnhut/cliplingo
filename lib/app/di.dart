@@ -5,13 +5,12 @@ import 'package:cliplingo/features/clip_import/data/repositories/clip_import_rep
 import 'package:cliplingo/features/clip_import/domain/repositories/clip_import_repository.dart';
 import 'package:cliplingo/features/clip_import/presentation/cubit/clip_import_cubit.dart';
 import 'package:cliplingo/features/lesson/data/datasources/lesson_api.dart';
+import 'package:cliplingo/features/lesson/data/datasources/transcription_api.dart';
 import 'package:cliplingo/features/lesson/data/repositories/lesson_repository_impl.dart';
+import 'package:cliplingo/features/lesson/data/repositories/transcription_repository_impl.dart';
 import 'package:cliplingo/features/lesson/domain/repositories/lesson_repository.dart';
+import 'package:cliplingo/features/lesson/domain/repositories/transcription_repository.dart';
 import 'package:cliplingo/features/lesson/presentation/cubit/lesson_cubit.dart';
-import 'package:cliplingo/features/transcription/data/datasources/transcription_api.dart';
-import 'package:cliplingo/features/transcription/data/repositories/transcription_repository_impl.dart';
-import 'package:cliplingo/features/transcription/domain/repositories/transcription_repository.dart';
-import 'package:cliplingo/features/transcription/presentation/cubit/transcript_cubit.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
@@ -36,7 +35,8 @@ Future<void> configureDependencies(AppConfig config) async {
       () => ClipImportRepositoryImpl(getIt()),
     )
     ..registerFactory<ClipImportCubit>(() => ClipImportCubit(getIt()))
-    // --- features/transcription ---
+    // --- features/lesson ---
+    // Transcription (ADR-0003, folded into lesson by ADR-0005).
     ..registerLazySingleton<TranscriptionApi>(() {
       final config = getIt<AppConfig>();
       return TranscriptionApi(
@@ -49,11 +49,7 @@ Future<void> configureDependencies(AppConfig config) async {
     ..registerLazySingleton<TranscriptionRepository>(
       () => TranscriptionRepositoryImpl(getIt(), logger: getIt()),
     )
-    // param1: clip path (nullable); param2 unused.
-    ..registerFactoryParam<TranscriptCubit, String?, void>(
-      (clipPath, _) => TranscriptCubit(repository: getIt(), clipPath: clipPath),
-    )
-    // --- features/lesson ---
+    // Lesson generation (ADR-0004, ADR-0005).
     ..registerLazySingleton<LessonApi>(() {
       final config = getIt<AppConfig>();
       return LessonApi(
@@ -67,9 +63,12 @@ Future<void> configureDependencies(AppConfig config) async {
     ..registerLazySingleton<LessonRepository>(
       () => LessonRepositoryImpl(getIt(), logger: getIt()),
     )
-    // param1: transcript text (nullable); param2 unused.
+    // param1: clip path (nullable); param2 unused.
     ..registerFactoryParam<LessonCubit, String?, void>(
-      (transcript, _) =>
-          LessonCubit(repository: getIt(), transcript: transcript),
+      (clipPath, _) => LessonCubit(
+        transcriptionRepository: getIt(),
+        lessonRepository: getIt(),
+        clipPath: clipPath,
+      ),
     );
 }

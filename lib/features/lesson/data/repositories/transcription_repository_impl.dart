@@ -5,16 +5,24 @@ import 'package:cliplingo/core/cancellation/cancellation_signal.dart';
 import 'package:cliplingo/core/error/failure.dart';
 import 'package:cliplingo/core/error/result.dart';
 import 'package:cliplingo/core/network/dio_error_mapper.dart';
-import 'package:cliplingo/features/transcription/data/datasources/transcription_api.dart';
-import 'package:cliplingo/features/transcription/data/models/transcription_response_dto.dart';
-import 'package:cliplingo/features/transcription/domain/entities/transcript.dart';
-import 'package:cliplingo/features/transcription/domain/repositories/transcription_repository.dart';
+import 'package:cliplingo/features/lesson/data/datasources/transcription_api.dart';
+import 'package:cliplingo/features/lesson/data/models/transcription_response_dto.dart';
+import 'package:cliplingo/features/lesson/domain/entities/timed_transcript.dart';
+import 'package:cliplingo/features/lesson/domain/repositories/transcription_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
 
-/// Extensions the provider accepts, intersected with TASK-001's formats
-/// (spec A11). Compared lower-case.
-const Set<String> kTranscriptionExtensions = {'mp4'};
+/// Clip extension (lower-case, no dot) -> extension used for the multipart
+/// upload filename (TASK-004 spec FR13, A4). mov/m4v are ISO-BMFF like mp4
+/// and are uploaded byte-for-byte with a `.mp4` name (pending spec Q2).
+/// Any extension not in this map -> `UnsupportedTranscriptionFormatFailure`
+/// with no upload.
+const Map<String, String> kTranscriptionUploadExtensions = {
+  'mp4': 'mp4',
+  'webm': 'webm',
+  'mov': 'mp4',
+  'm4v': 'mp4',
+};
 
 /// Client-side upload limit (spec A7): 25 MB, decimal, conservative.
 const int kMaxTranscriptionFileBytes = 25 * 1000 * 1000;
@@ -42,14 +50,14 @@ class TranscriptionRepositoryImpl implements TranscriptionRepository {
   static int _defaultFileSize(String path) => File(path).lengthSync();
 
   @override
-  Future<Result<Transcript>> transcribe(
+  Future<Result<TimedTranscript>> transcribe(
     String clipPath, {
     CancellationSignal? cancellation,
   }) async {
     if (!_fileExists(clipPath)) {
       return const Err(ClipNotFoundFailure());
     }
-    if (!kTranscriptionExtensions.contains(_extensionOf(clipPath))) {
+    if (!kTranscriptionUploadExtensions.containsKey(_extensionOf(clipPath))) {
       return const Err(UnsupportedTranscriptionFormatFailure());
     }
     if (_fileSize(clipPath) > kMaxTranscriptionFileBytes) {
@@ -66,9 +74,29 @@ class TranscriptionRepositoryImpl implements TranscriptionRepository {
     unawaited(cancelSubscription);
 
     return _guard(() async {
-      final dto = await _api.transcribe(clipPath, cancelToken: cancelToken);
+      final dto = await _api.transcribe(
+        clipPath,
+        uploadFileName: _uploadFileNameFor(clipPath),
+        cancelToken: cancelToken,
+      );
       return dto.toEntity();
     });
+  }
+
+  /// The original basename for `mp4`/`webm` (spec FR13); for `mov`/`m4v`
+  /// the same basename with its extension replaced by
+  /// `<basename without ext>.<kTranscriptionUploadExtensions[ext]>`, bytes
+  /// untouched.
+  static String _uploadFileNameFor(String path) {
+    final basename = path.split(Platform.pathSeparator).last;
+    final ext = _extensionOf(path);
+    final uploadExt = kTranscriptionUploadExtensions[ext] ?? ext;
+    if (uploadExt == ext) return basename;
+    final dotIndex = basename.lastIndexOf('.');
+    final nameWithoutExt = dotIndex == -1
+        ? basename
+        : basename.substring(0, dotIndex);
+    return '$nameWithoutExt.$uploadExt';
   }
 
   static String _extensionOf(String path) {

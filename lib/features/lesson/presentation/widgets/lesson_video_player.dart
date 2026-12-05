@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:cliplingo/core/l10n/l10n.dart';
@@ -9,93 +8,46 @@ import 'package:video_player/video_player.dart';
 /// Creates the controller for a local file path. Overridable because
 /// `video_player` needs a real platform channel, which widget tests don't
 /// have. Declared here (not imported from `features/clip_import`) to keep
-/// the features isolated (ADR-0004, spec Q10).
+/// the features isolated (ADR-0004, ADR-0005).
 typedef LessonVideoControllerFactory =
     VideoPlayerController Function(String path);
 
-VideoPlayerController _defaultControllerFactory(String path) =>
+/// Default [LessonVideoControllerFactory]. `LessonView` uses it when no
+/// factory is injected.
+VideoPlayerController defaultLessonVideoControllerFactory(String path) =>
     VideoPlayerController.file(File(path));
 
-/// Inline player for the lesson clip (plan item #5). Shows a "Video
-/// unavailable" placeholder when [clipPath] is null, missing or cannot be
-/// decoded. No autoplay; pauses when the app goes to the background.
-class LessonVideoPlayer extends StatefulWidget {
+/// Renders the lesson clip from a controller owned by `LessonView`
+/// (TASK-004 spec NFR1, plan item #5): the video at its aspect ratio, the
+/// play/pause + scrub bar row, or a "Video unavailable" placeholder.
+///
+/// Creates, pauses and disposes nothing; `LessonView` owns the lifecycle.
+class LessonVideoPlayer extends StatelessWidget {
   const LessonVideoPlayer({
-    required this.clipPath,
-    this.controllerFactory,
+    required this.controller,
+    required this.unavailable,
     super.key,
   });
 
-  /// Null or missing file -> "Video unavailable".
-  final String? clipPath;
+  /// Null while there is no controller yet.
+  final VideoPlayerController? controller;
 
-  /// Defaults to `VideoPlayerController.file`.
-  final LessonVideoControllerFactory? controllerFactory;
-
-  @override
-  State<LessonVideoPlayer> createState() => _LessonVideoPlayerState();
-}
-
-class _LessonVideoPlayerState extends State<LessonVideoPlayer>
-    with WidgetsBindingObserver {
-  VideoPlayerController? _controller;
-  bool _unavailable = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _init();
-  }
-
-  void _init() {
-    final path = widget.clipPath;
-    if (path == null || path.trim().isEmpty || !File(path).existsSync()) {
-      _unavailable = true;
-      return;
-    }
-    final factory = widget.controllerFactory ?? _defaultControllerFactory;
-    final controller = factory(path);
-    _controller = controller;
-    unawaited(
-      controller.initialize().then(
-        (_) {
-          if (!mounted || !identical(_controller, controller)) return;
-          setState(() {});
-        },
-        onError: (Object _, StackTrace _) {
-          if (!mounted || !identical(_controller, controller)) return;
-          setState(() => _unavailable = true);
-        },
-      ),
-    );
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive) {
-      unawaited(_controller?.pause());
-    }
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    unawaited(_controller?.dispose());
-    super.dispose();
-  }
+  /// No path, missing file, or the controller failed to initialize.
+  final bool unavailable;
 
   @override
   Widget build(BuildContext context) {
-    if (_unavailable) return const _VideoUnavailable();
-    final controller = _controller;
-    if (controller == null || !controller.value.isInitialized) {
+    if (unavailable) return const _VideoUnavailable();
+    final controller = this.controller;
+    if (controller == null) {
       return const Center(child: CircularProgressIndicator());
     }
     return ValueListenableBuilder<VideoPlayerValue>(
       valueListenable: controller,
       builder: (context, value, _) {
+        if (!value.isInitialized) {
+          return const Center(child: CircularProgressIndicator());
+        }
         return Column(
           children: [
             Expanded(

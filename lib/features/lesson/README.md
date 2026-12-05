@@ -1,13 +1,13 @@
 # features/lesson/
 
-Turns a clip's raw Mandarin transcript into a read-only lesson (TASK-003): the clip's video on top, then one card per sentence (pinyin, hanzi, Vietnamese) and a short "New words" list. One Groq chat-completion call (`openai/gpt-oss-120b`, strict JSON schema) generates everything.
+The study screen (TASK-003, reshaped by TASK-004). It takes a clip path, transcribes the clip with timestamps (Groq `/audio/transcriptions`, `verbose_json`), generates pinyin + Vietnamese per segment and a "New words" list (Groq `/chat/completions`, strict JSON schema), and plays the video with a script that follows playback. This module also owns transcription: `features/transcription` was folded in here (ADR-0005).
 
-- `domain/`: `ClipLesson`, `LessonSentence`, `VocabEntry`, `kMaxVocabEntries`, and the `LessonRepository` interface. Pure Dart + `equatable` (and `core/cancellation`, `core/error`).
-- `data/`: `LessonApi` (the only file that knows the wire contract and attaches the Groq key, per request), `lesson_prompt.dart` (system prompt + JSON schema), DTOs (json_serializable; `ClipLessonDto.toEntity()` applies the FR10 cleaning), and `LessonRepositoryImpl` (cancellation bridge, response validation, `json_validate_failed` pre-mapping; `Result`, never throws).
-- `presentation/`: `LessonCubit`/`LessonState` (no `dio`, no Flutter; cancels via `CancellationSignal` in `close()`), `LessonPage` + `LessonView`, and `widgets/` (including the feature-local `LessonVideoPlayer`).
+- `domain/`: `TranscriptSegment`, `TimedTranscript`, `LessonLine`, `ClipLesson` (+ `kMaxVocabEntries`), `VocabEntry`; the `TranscriptionRepository` and `LessonRepository` interfaces; `active_line.dart` (`activeLineIndexAt`, a pure binary search). Pure Dart + `equatable` (and `core/cancellation`, `core/error`).
+- `data/`: `TranscriptionApi` and `LessonApi` (the only files that know the wire contracts and attach the Groq key, per request), `lesson_prompt.dart`, DTOs (json_serializable; the transcription mapper cleans segments, the lesson mapper merges AI output into the segments by id), and `TranscriptionRepositoryImpl` / `LessonRepositoryImpl` (pre-checks, cancellation bridge, error pre-mapping; `Result`, never throws).
+- `presentation/`: `LessonCubit`/`LessonState` (orchestrates transcribe -> generate, tracks the active line; no `dio`, no Flutter, no `video_player`), `LessonPage` + `LessonView` (owns the `VideoPlayerController` and reports positions to the Cubit), and `widgets/` (`LessonVideoPlayer` renders an external controller, `LessonScriptView`, `LessonLineTile`, `LessonFailureBanner`, `LessonLoadingView`, `LessonVocabSection`).
 
-This feature takes plain values (`String? clipPath`, `String? transcript`). It never imports `features/transcription` or `features/clip_import`; `app/router.dart` unpacks the `ClipLessonArgs` route `extra`.
+This feature takes a plain `String? clipPath`. It never imports `features/clip_import`; `app/router.dart` maps the route `extra` (`ImportedClip` or `String`) to the path.
 
-Lesson content is read-only. Editing and persistence are a follow-up (spec Q3).
+Lesson content is read-only. Editing, persistence and caching are follow-ups.
 
-Decisions: `docs/adr/0004-lesson-generation-llm.md`.
+Decisions: `docs/adr/0003-transcription-api-integration.md`, `docs/adr/0004-lesson-generation-llm.md`, `docs/adr/0005-synced-study-screen.md` (supersedes parts of both).

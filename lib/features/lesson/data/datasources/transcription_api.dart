@@ -1,4 +1,4 @@
-import 'package:cliplingo/features/transcription/data/models/transcription_response_dto.dart';
+import 'package:cliplingo/features/lesson/data/models/transcription_response_dto.dart';
 import 'package:dio/dio.dart';
 
 /// Per-request upload timeout (spec A6). Longer than the global default.
@@ -33,19 +33,23 @@ class TranscriptionApi {
   final String _apiKey;
   final String _model;
 
-  /// POSTs multipart `{file, model, language}` to
+  /// POSTs multipart `{file, model, language, response_format}` to
   /// `$baseUrl$kTranscriptionPath`, streaming the file from disk.
+  /// [uploadFileName] is the multipart filename (TASK-004 spec FR13: the
+  /// original basename, or `<basename>.mp4` for mov/m4v); the bytes are
+  /// never modified.
   ///
   /// May throw [DioException] or [FormatException] (non-map body).
   Future<TranscriptionResponseDto> transcribe(
     String filePath, {
+    required String uploadFileName,
     CancelToken? cancelToken,
   }) async {
-    final fileName = filePath.split('/').last;
     final formData = FormData.fromMap({
-      'file': await MultipartFile.fromFile(filePath, filename: fileName),
+      'file': await MultipartFile.fromFile(filePath, filename: uploadFileName),
       'model': _model,
       'language': kTranscriptionLanguage,
+      'response_format': 'verbose_json',
     });
     final response = await _dio.post<Object?>(
       '$_baseUrl$kTranscriptionPath',

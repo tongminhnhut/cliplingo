@@ -1,7 +1,7 @@
 # ADR-0003: Transcription API integration (Groq)
 
 - **Date:** 2026-12-05
-- **Status:** Accepted
+- **Status:** Accepted. Partially superseded by ADR-0005 (§5 mp4-only pre-check; §10 Transcript screen and `features/transcription` isolation: the module is folded into `features/lesson`).
 - **Task:** TASK-002 (plan item #1)
 
 > **Revision (2026-12-05):** the provider was switched from OpenAI to Groq

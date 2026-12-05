@@ -8,15 +8,16 @@ import 'package:cliplingo/core/network/dio_error_mapper.dart';
 import 'package:cliplingo/features/lesson/data/datasources/lesson_api.dart';
 import 'package:cliplingo/features/lesson/data/models/clip_lesson_dto.dart';
 import 'package:cliplingo/features/lesson/domain/entities/clip_lesson.dart';
+import 'package:cliplingo/features/lesson/domain/entities/transcript_segment.dart';
 import 'package:cliplingo/features/lesson/domain/repositories/lesson_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:logger/logger.dart';
 
 /// The AI response was unusable: empty `choices`, truncated (`finish_reason
-/// != 'stop'`), null `content`, invalid JSON, wrong shape, or 0 sentences
-/// after cleaning (spec FR10). Private to the data layer; the repository
-/// maps it to `LessonGenerationFailure`.
+/// != 'stop'`), null `content`, invalid JSON, wrong shape, or 0 aligned
+/// lines after the merge (TASK-004 spec FR11). Private to the data layer;
+/// the repository maps it to `LessonGenerationFailure`.
 class LessonFormatException implements Exception {
   const LessonFormatException();
 }
@@ -33,9 +34,12 @@ class LessonRepositoryImpl implements LessonRepository {
 
   @override
   Future<Result<ClipLesson>> generateLesson(
-    String transcript, {
+    List<TranscriptSegment> segments, {
     CancellationSignal? cancellation,
   }) async {
+    if (segments.isEmpty) {
+      return const Err(LessonGenerationFailure());
+    }
     if (cancellation != null && cancellation.isCancelled) {
       return const Err(UnknownFailure());
     }
@@ -48,7 +52,7 @@ class LessonRepositoryImpl implements LessonRepository {
 
     return _guard(() async {
       final response = await _api.generate(
-        transcript,
+        segments,
         cancelToken: cancelToken,
       );
       final choices = response.choices;
@@ -71,8 +75,8 @@ class LessonRepositoryImpl implements LessonRepository {
         throw const LessonFormatException();
       }
 
-      final lesson = ClipLessonDto.fromJson(decoded).toEntity();
-      if (lesson.sentences.isEmpty) {
+      final lesson = ClipLessonDto.fromJson(decoded).toEntity(segments);
+      if (lesson.alignedCount == 0) {
         throw const LessonFormatException();
       }
       return lesson;

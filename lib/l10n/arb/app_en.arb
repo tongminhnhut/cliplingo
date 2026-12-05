@@ -66,17 +66,13 @@
       }
     }
   },
-  "transcriptTitle": "Transcript",
-  "@transcriptTitle": {
-    "description": "App bar title of the Transcript screen."
+  "lessonTranscribingMessage": "Transcribing…",
+  "@lessonTranscribingMessage": {
+    "description": "Shown with a spinner on the study screen while the clip is being transcribed."
   },
-  "transcriptLoadingMessage": "Transcribing…",
-  "@transcriptLoadingMessage": {
-    "description": "Shown with a spinner while the transcription request is in flight."
-  },
-  "transcriptEmptyMessage": "No speech found in this clip.",
-  "@transcriptEmptyMessage": {
-    "description": "Shown when the API returns an empty or whitespace-only transcript."
+  "lessonNoSpeechMessage": "No speech found in this clip.",
+  "@lessonNoSpeechMessage": {
+    "description": "Shown on the study screen when transcription found no usable speech (not an error; the video still plays)."
   },
   "actionTryAgain": "Try again",
   "@actionTryAgain": {
@@ -86,7 +82,7 @@
   "@errorMediaPermissionDenied": {
     "description": "Shown when the platform denies access to media or files."
   },
-  "errorUnsupportedClip": "This file type isn't supported. Choose an MP4, MOV or M4V video.",
+  "errorUnsupportedClip": "This file type isn't supported. Choose an MP4, MOV, M4V or WebM video.",
   "@errorUnsupportedClip": {
     "description": "Shown when the picked file is not a supported video format."
   },
@@ -110,9 +106,9 @@
   "@errorClipTooLargeToTranscribe": {
     "description": "Shown when the clip is over the transcription provider's 25 MB upload limit."
   },
-  "errorTranscriptionUnsupportedFormat": "This format can't be transcribed. Use an MP4 clip.",
+  "errorTranscriptionUnsupportedFormat": "This format can't be transcribed. Use an MP4, MOV, M4V or WebM clip.",
   "@errorTranscriptionUnsupportedFormat": {
-    "description": "Shown when the transcription provider cannot accept the clip's file type (only MP4 is supported)."
+    "description": "Shown when the transcription provider cannot accept the clip's file type (MP4, MOV, M4V or WebM are supported)."
   },
   "errorGeneric": "Something went wrong. Please try again.",
   "@errorGeneric": {
@@ -142,25 +138,21 @@
   "@errorInvalidInput": {
     "description": "Validation failure."
   },
-  "errorMissingTranscript": "There's no transcript to study. Go back and transcribe the clip again.",
-  "@errorMissingTranscript": {
-    "description": "Shown on the Lesson screen when no (or a blank) transcript was passed, e.g. after a deep link. No retry."
-  },
   "errorLessonGeneration": "We couldn't prepare a lesson for this clip. Please try again.",
   "@errorLessonGeneration": {
     "description": "Shown when the AI response for the lesson is unusable (truncated, not JSON, no sentences)."
-  },
-  "transcriptLearnButton": "Learn this clip",
-  "@transcriptLearnButton": {
-    "description": "Primary button on the Transcript screen (non-empty transcript) that opens the Lesson screen."
   },
   "lessonTitle": "Lesson",
   "@lessonTitle": {
     "description": "App bar title of the Lesson screen."
   },
-  "lessonLoadingMessage": "Preparing your lesson…",
-  "@lessonLoadingMessage": {
-    "description": "Shown with a spinner while lesson generation is in flight."
+  "lessonPreparingTranslations": "Preparing translations…",
+  "@lessonPreparingTranslations": {
+    "description": "Shown with a progress indicator above the hanzi-only script while the lesson (pinyin/translation) call is in flight."
+  },
+  "lessonCurrentLine": "Current line",
+  "@lessonCurrentLine": {
+    "description": "Semantics label of the script line currently being spoken."
   },
   "lessonNewWordsTitle": "New words",
   "@lessonNewWordsTitle": {
