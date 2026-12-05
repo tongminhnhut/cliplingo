@@ -15,4 +15,16 @@ abstract final class AppRoutes {
   /// [clipTranscript] relative to its parent route ([importClip]), as
   /// `GoRoute` sub-routes require.
   static const clipTranscriptSegment = 'clip/transcript';
+
+  /// Lesson screen, opened from the Transcript screen. `extra` is a
+  /// [ClipLessonArgs] record.
+  static const clipLesson = '/clip/lesson';
+
+  /// [clipLesson] relative to its parent route ([importClip]).
+  static const clipLessonSegment = 'clip/lesson';
 }
+
+/// Route `extra` for [AppRoutes.clipLesson]. A plain record, so neither
+/// `features/transcription` (the caller) nor `features/lesson` (the
+/// target) has to import the other (ADR-0004).
+typedef ClipLessonArgs = ({String? clipPath, String transcript});

@@ -29,5 +29,15 @@
   "errorSessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
   "errorForbidden": "Bạn không có quyền thực hiện thao tác này.",
   "errorNotFound": "Không tìm thấy nội dung bạn cần.",
-  "errorInvalidInput": "Một số thông tin không hợp lệ."
+  "errorInvalidInput": "Một số thông tin không hợp lệ.",
+  "errorMissingTranscript": "Chưa có bản ghi để học. Hãy quay lại và chuyển giọng nói của clip một lần nữa.",
+  "errorLessonGeneration": "Không thể tạo bài học cho clip này. Vui lòng thử lại.",
+  "transcriptLearnButton": "Học từ clip này",
+  "lessonTitle": "Bài học",
+  "lessonLoadingMessage": "Đang chuẩn bị bài học…",
+  "lessonNewWordsTitle": "Từ mới",
+  "lessonNoNewWords": "Clip này không có từ mới.",
+  "lessonVideoUnavailable": "Không phát được video",
+  "lessonPlay": "Phát",
+  "lessonPause": "Tạm dừng"
 }

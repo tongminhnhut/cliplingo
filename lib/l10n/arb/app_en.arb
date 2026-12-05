@@ -141,5 +141,45 @@
   "errorInvalidInput": "Some of the information is invalid.",
   "@errorInvalidInput": {
     "description": "Validation failure."
+  },
+  "errorMissingTranscript": "There's no transcript to study. Go back and transcribe the clip again.",
+  "@errorMissingTranscript": {
+    "description": "Shown on the Lesson screen when no (or a blank) transcript was passed, e.g. after a deep link. No retry."
+  },
+  "errorLessonGeneration": "We couldn't prepare a lesson for this clip. Please try again.",
+  "@errorLessonGeneration": {
+    "description": "Shown when the AI response for the lesson is unusable (truncated, not JSON, no sentences)."
+  },
+  "transcriptLearnButton": "Learn this clip",
+  "@transcriptLearnButton": {
+    "description": "Primary button on the Transcript screen (non-empty transcript) that opens the Lesson screen."
+  },
+  "lessonTitle": "Lesson",
+  "@lessonTitle": {
+    "description": "App bar title of the Lesson screen."
+  },
+  "lessonLoadingMessage": "Preparing your lesson…",
+  "@lessonLoadingMessage": {
+    "description": "Shown with a spinner while lesson generation is in flight."
+  },
+  "lessonNewWordsTitle": "New words",
+  "@lessonNewWordsTitle": {
+    "description": "Header of the vocabulary section."
+  },
+  "lessonNoNewWords": "No new words in this clip.",
+  "@lessonNoNewWords": {
+    "description": "Shown in the vocabulary section when generation succeeds with zero vocabulary entries."
+  },
+  "lessonVideoUnavailable": "Video unavailable",
+  "@lessonVideoUnavailable": {
+    "description": "Shown instead of the player when the clip path is missing or cannot be decoded."
+  },
+  "lessonPlay": "Play",
+  "@lessonPlay": {
+    "description": "Semantic label / tooltip of the Lesson video's play button."
+  },
+  "lessonPause": "Pause",
+  "@lessonPause": {
+    "description": "Semantic label / tooltip of the Lesson video's pause button."
   }
 }

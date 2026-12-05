@@ -97,6 +97,19 @@ final class UnsupportedTranscriptionFormatFailure extends Failure {
   const UnsupportedTranscriptionFormatFailure();
 }
 
+// ---- Lesson ----
+
+/// No (or blank) transcript was passed to the Lesson screen. Not retryable.
+final class MissingTranscriptFailure extends Failure {
+  const MissingTranscriptFailure();
+}
+
+/// The AI response was unusable: truncated, not JSON, wrong shape, no
+/// sentences, or Groq 400 `json_validate_failed`.
+final class LessonGenerationFailure extends Failure {
+  const LessonGenerationFailure();
+}
+
 // ---- Fallback ----
 
 final class UnknownFailure extends Failure {
