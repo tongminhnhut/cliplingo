@@ -30,10 +30,11 @@ class HomePage extends StatelessWidget {
 /// "Choose a clip" button.
 ///
 /// With [days] empty, shows [HomeEmpty] (FR6, AC7). Otherwise, one
-/// [HomeDaySection] per day, newest first (FR5, AC8). The list gets bottom
-/// padding equal to the pinned [HomeChooseClipBar]'s height, via
-/// `extendBody` and `MediaQuery.paddingOf`, so the last word is never
-/// hidden (NFR4).
+/// [HomeDaySection] per day, newest first (FR5, AC8). Both the list and the
+/// empty state get bottom padding equal to the pinned
+/// [HomeChooseClipBar]'s height, via `extendBody` and `MediaQuery.paddingOf`
+/// read from inside the `Scaffold` body, so the last word (or the empty
+/// message) is never hidden (NFR4).
 class HomeView extends StatelessWidget {
   const HomeView({required this.days, required this.onChooseClip, super.key});
 
@@ -54,16 +55,7 @@ class HomeView extends StatelessWidget {
         body: SafeArea(
           bottom: false,
           child: days.isEmpty
-              ? Padding(
-                  // `extendBody` runs the body under `HomeChooseClipBar`, so
-                  // pad the empty state above it (AC7, NFR4). `HomeEmpty`
-                  // itself scrolls when it does not fit (review.md round 1,
-                  // M2).
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.paddingOf(context).bottom,
-                  ),
-                  child: const HomeEmpty(),
-                )
+              ? const _HomeEmptyBody()
               : _HomeDayList(days: days),
         ),
         bottomNavigationBar: HomeChooseClipBar(
@@ -92,6 +84,28 @@ class _HomeDayList extends StatelessWidget {
       ),
       itemCount: days.length,
       itemBuilder: (context, index) => HomeDaySection(day: days[index]),
+    );
+  }
+}
+
+/// Pads [HomeEmpty] above the pinned [HomeChooseClipBar] (AC7, NFR4).
+///
+/// Must stay a separate widget (or a `Builder`) so its `build` context is
+/// *inside* the `Scaffold`'s body subtree. `extendBody: true` makes the
+/// `Scaffold` insert a `MediaQuery` update there with
+/// `padding.bottom = max(systemInset.bottom, bottomNavigationBar height)`.
+/// That update only reaches descendants of the body, not `HomeView.build`'s
+/// own context (which sits above the `Scaffold`), so reading it any higher
+/// up only sees the system inset and still hides content under the bar in
+/// landscape at large text scales (review.md round 2, M2-r2).
+class _HomeEmptyBody extends StatelessWidget {
+  const _HomeEmptyBody();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+      child: const HomeEmpty(),
     );
   }
 }
