@@ -27,8 +27,8 @@ void main() {
         ),
       );
 
-  testWidgets('"/" renders ClipImportPage', (tester) async {
-    final router = createAppRouter();
+  testWidgets('"/clip" renders ClipImportPage', (tester) async {
+    final router = createAppRouter(initialLocation: AppRoutes.importClip);
     await pumpRouter(tester, router);
 
     expect(find.byType(ClipImportPage), findsOneWidget);

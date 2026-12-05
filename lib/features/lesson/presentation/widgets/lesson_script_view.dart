@@ -4,6 +4,7 @@ import 'package:cliplingo/core/error/failure.dart';
 import 'package:cliplingo/core/error/failure_message.dart';
 import 'package:cliplingo/core/l10n/l10n.dart';
 import 'package:cliplingo/core/theme/app_theme.dart';
+import 'package:cliplingo/core/widgets/glass/glass_card.dart';
 import 'package:cliplingo/features/lesson/domain/entities/clip_lesson.dart';
 import 'package:cliplingo/features/lesson/presentation/cubit/lesson_cubit.dart';
 import 'package:cliplingo/features/lesson/presentation/widgets/lesson_failure_banner.dart';
@@ -172,13 +173,14 @@ class _TopSlot extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return switch (status) {
-      LessonStatus.generating => Padding(
-        padding: const EdgeInsets.fromLTRB(
+      LessonStatus.generating => GlassCard(
+        margin: const EdgeInsets.fromLTRB(
           Spacing.s16,
           Spacing.s8,
           Spacing.s16,
           0,
         ),
+        padding: const EdgeInsets.all(Spacing.s16),
         child: Column(
           children: [
             const LinearProgressIndicator(),

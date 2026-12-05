@@ -37,5 +37,12 @@
   "lessonNoNewWords": "Clip này không có từ mới.",
   "lessonVideoUnavailable": "Không phát được video",
   "lessonPlay": "Phát",
-  "lessonPause": "Tạm dừng"
+  "lessonPause": "Tạm dừng",
+  "videoSeekBack": "Lùi 10 giây",
+  "videoSeekForward": "Tới 10 giây",
+  "videoSeekBackIndicator": "−10s",
+  "videoSeekForwardIndicator": "+10s",
+  "homeEmptyMessage": "Các từ bạn học từ mỗi clip sẽ hiện ở đây, theo từng ngày.",
+  "homeToday": "Hôm nay",
+  "homeYesterday": "Hôm qua"
 }

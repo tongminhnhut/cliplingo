@@ -2,6 +2,12 @@ import 'dart:io';
 
 import 'package:cliplingo/core/l10n/l10n.dart';
 import 'package:cliplingo/core/theme/app_theme.dart';
+import 'package:cliplingo/core/widgets/glass/glass_card.dart';
+import 'package:cliplingo/core/widgets/glass/glass_surface.dart';
+import 'package:cliplingo/core/widgets/video/double_tap_seek_layer.dart';
+import 'package:cliplingo/core/widgets/video/fixed_aspect_video_frame.dart';
+import 'package:cliplingo/core/widgets/video/seek_buttons.dart';
+import 'package:cliplingo/core/widgets/video/video_seek.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
@@ -18,8 +24,10 @@ VideoPlayerController defaultLessonVideoControllerFactory(String path) =>
     VideoPlayerController.file(File(path));
 
 /// Renders the lesson clip from a controller owned by `LessonView`
-/// (TASK-004 spec NFR1, plan item #5): the video at its aspect ratio, the
-/// play/pause + scrub bar row, or a "Video unavailable" placeholder.
+/// (TASK-004 spec NFR1, plan item #5; TASK-005 FR11, FR13, FR15): the video
+/// inside a fixed 16:9 [FixedAspectVideoFrame] with a [DoubleTapSeekLayer],
+/// the seek + play/pause + scrub bar row, or a "Video unavailable"
+/// placeholder.
 ///
 /// Creates, pauses and disposes nothing; `LessonView` owns the lifecycle.
 class LessonVideoPlayer extends StatelessWidget {
@@ -52,8 +60,14 @@ class LessonVideoPlayer extends StatelessWidget {
           children: [
             Expanded(
               child: Center(
-                child: AspectRatio(
-                  aspectRatio: value.aspectRatio,
+                child: FixedAspectVideoFrame(
+                  videoSize: value.size,
+                  overlay: DoubleTapSeekLayer(
+                    onSeek: (delta) => seekBy(controller, delta),
+                    backLabel: context.l10n.videoSeekBackIndicator,
+                    forwardLabel: context.l10n.videoSeekForwardIndicator,
+                    child: const SizedBox.expand(),
+                  ),
                   child: VideoPlayer(controller),
                 ),
               ),
@@ -66,11 +80,11 @@ class LessonVideoPlayer extends StatelessWidget {
   }
 }
 
-/// Play/pause button + scrub bar for an initialized [controller] (spec FR4,
-/// NFR7: both the icon button and the scrub bar meet the 48x48 minimum tap
-/// target). Laid out in one row (review.md round 2, m4) so the whole
-/// cluster stays about 48-52 dp tall, leaving more room for the video in
-/// landscape.
+/// Seek-back + play/pause + seek-forward + scrub bar for an initialized
+/// [controller] (spec FR12, FR15, NFR7: every button meets the 48x48
+/// minimum tap target). Laid out in one glass control row (review.md round
+/// 2, m4; TASK-005 "Design -> Layout notes") so the whole cluster stays
+/// compact, leaving more room for the video in landscape.
 class _LessonPlaybackControls extends StatelessWidget {
   const _LessonPlaybackControls({
     required this.controller,
@@ -82,27 +96,47 @@ class _LessonPlaybackControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final l10n = context.l10n;
     final isPlaying = value.isPlaying;
     final label = isPlaying ? l10n.lessonPause : l10n.lessonPlay;
-    return Row(
-      children: [
-        IconButton(
-          tooltip: label,
-          iconSize: Spacing.s32,
-          icon: Icon(
-            isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled,
+    return GlassSurface(
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.s8),
+      child: Row(
+        children: [
+          SeekButtons.back(
+            label: l10n.videoSeekBack,
+            onPressed: () => seekBy(controller, -kSeekStep),
           ),
-          onPressed: isPlaying ? controller.pause : controller.play,
-        ),
-        Expanded(
-          child: VideoProgressIndicator(
-            controller,
-            allowScrubbing: true,
-            padding: const EdgeInsets.symmetric(vertical: Spacing.s24),
+          IconButton(
+            tooltip: label,
+            iconSize: Spacing.s32,
+            icon: Icon(
+              isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled,
+              color: theme.colorScheme.primary,
+            ),
+            onPressed: isPlaying ? controller.pause : controller.play,
           ),
-        ),
-      ],
+          SeekButtons.forward(
+            label: l10n.videoSeekForward,
+            onPressed: () => seekBy(controller, kSeekStep),
+          ),
+          Expanded(
+            child: VideoProgressIndicator(
+              controller,
+              allowScrubbing: true,
+              padding: const EdgeInsets.symmetric(vertical: Spacing.s24),
+              colors: VideoProgressColors(
+                playedColor: theme.colorScheme.primary,
+                bufferedColor: theme.colorScheme.primary.withValues(
+                  alpha: 0.35,
+                ),
+                backgroundColor: theme.colorScheme.outlineVariant,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -116,13 +150,9 @@ class _VideoUnavailable extends StatelessWidget {
     return Center(
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Container(
+        child: GlassCard(
           margin: const EdgeInsets.all(Spacing.s16),
           padding: const EdgeInsets.all(Spacing.s24),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(Spacing.s12),
-          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

@@ -8,6 +8,7 @@ import 'package:cliplingo/core/l10n/l10n.dart';
 import 'package:cliplingo/core/theme/app_theme.dart';
 import 'package:cliplingo/core/widgets/empty_view.dart';
 import 'package:cliplingo/core/widgets/error_view.dart';
+import 'package:cliplingo/core/widgets/glass/glass_background.dart';
 import 'package:cliplingo/features/lesson/presentation/cubit/lesson_cubit.dart';
 import 'package:cliplingo/features/lesson/presentation/widgets/lesson_loading_view.dart';
 import 'package:cliplingo/features/lesson/presentation/widgets/lesson_script_view.dart';
@@ -120,29 +121,32 @@ class _LessonViewState extends State<LessonView> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.lessonTitle)),
-      body: SafeArea(
-        child: Column(
-          children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight:
-                    MediaQuery.sizeOf(context).height *
-                    kLessonVideoMaxHeightFraction,
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(title: Text(context.l10n.lessonTitle)),
+        body: SafeArea(
+          child: Column(
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight:
+                      MediaQuery.sizeOf(context).height *
+                      kLessonVideoMaxHeightFraction,
+                ),
+                child: LessonVideoPlayer(
+                  controller: _controller,
+                  unavailable: _unavailable,
+                ),
               ),
-              child: LessonVideoPlayer(
-                controller: _controller,
-                unavailable: _unavailable,
+              const SizedBox(height: Spacing.s8),
+              Expanded(
+                child: BlocBuilder<LessonCubit, LessonState>(
+                  builder: _buildPhaseArea,
+                ),
               ),
-            ),
-            const SizedBox(height: Spacing.s8),
-            Expanded(
-              child: BlocBuilder<LessonCubit, LessonState>(
-                builder: _buildPhaseArea,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

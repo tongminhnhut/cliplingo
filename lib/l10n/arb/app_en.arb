@@ -173,5 +173,33 @@
   "lessonPause": "Pause",
   "@lessonPause": {
     "description": "Semantic label / tooltip of the Lesson video's pause button."
+  },
+  "videoSeekBack": "Back 10 seconds",
+  "@videoSeekBack": {
+    "description": "Semantic label / tooltip of the seek-back-10s button on the Import and Lesson video controls."
+  },
+  "videoSeekForward": "Forward 10 seconds",
+  "@videoSeekForward": {
+    "description": "Semantic label / tooltip of the seek-forward-10s button on the Import and Lesson video controls."
+  },
+  "videoSeekBackIndicator": "−10s",
+  "@videoSeekBackIndicator": {
+    "description": "Double-tap feedback text shown on the left half of the video frame when seeking back 10 seconds."
+  },
+  "videoSeekForwardIndicator": "+10s",
+  "@videoSeekForwardIndicator": {
+    "description": "Double-tap feedback text shown on the right half of the video frame when seeking forward 10 seconds."
+  },
+  "homeEmptyMessage": "Words from your lessons will appear here, grouped by day.",
+  "@homeEmptyMessage": {
+    "description": "Home screen empty state message shown when there are no learned words yet."
+  },
+  "homeToday": "Today",
+  "@homeToday": {
+    "description": "Day-section header for today's learned words on the Home screen."
+  },
+  "homeYesterday": "Yesterday",
+  "@homeYesterday": {
+    "description": "Day-section header for yesterday's learned words on the Home screen."
   }
 }

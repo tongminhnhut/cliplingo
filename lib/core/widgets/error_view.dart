@@ -1,5 +1,6 @@
 import 'package:cliplingo/core/l10n/l10n.dart';
 import 'package:cliplingo/core/theme/app_theme.dart';
+import 'package:cliplingo/core/widgets/state_icon_badge.dart';
 import 'package:flutter/material.dart';
 
 /// Full-area error with an optional retry action.
@@ -30,16 +31,18 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 48,
-              color: theme.colorScheme.error,
+            StateIconBadge(
+              icon: Icons.error_outline,
+              background: theme.colorScheme.errorContainer,
+              foreground: theme.colorScheme.onErrorContainer,
             ),
             const SizedBox(height: Spacing.s16),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
             ),
             if (onRetry != null) ...[
               const SizedBox(height: Spacing.s24),
