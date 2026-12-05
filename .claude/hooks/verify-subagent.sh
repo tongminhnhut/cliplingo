@@ -7,10 +7,14 @@
 set -uo pipefail
 
 input=$(cat)
+. "$(dirname "$0")/use-fvm.sh"
+cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
+sdk=$(fvm_sdk_bin "$PWD") && PATH="$sdk:$PATH"
 command -v jq >/dev/null 2>&1 || exit 0
 command -v flutter >/dev/null 2>&1 || exit 0
 
 agent=$(printf '%s' "$input" | jq -r '.agent_type // empty')
+agent_id=$(printf '%s' "$input" | jq -r '.agent_id // empty')
 session=$(printf '%s' "$input" | jq -r '.session_id // "no-session"')
 
 # Only gate agents that write code.
@@ -19,7 +23,13 @@ case "$agent" in
   *) exit 0 ;;
 esac
 
-cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
+# gate_event <result> <attempt>: tells /workflow-monitor how the quality gate went.
+gate_event() {
+  mkdir -p .dev-workflow 2>/dev/null || return 0
+  jq -nc --arg sid "$session" --arg aid "$agent_id" --arg atype "$agent" --arg result "$1" --argjson attempt "$2" \
+    '{ts: (now * 1000 | floor), ev: "QualityGate", sid: $sid, aid: $aid, atype: $atype, result: $result, attempt: $attempt}' \
+    >>.dev-workflow/events.jsonl 2>/dev/null || true
+}
 
 max="${VERIFY_MAX_RETRIES:-3}"
 counter="${TMPDIR:-/tmp}/claude-verify-${session}-${agent}"
@@ -47,16 +57,19 @@ fi
 
 if [ -z "$problems" ]; then
   rm -f "$counter"
+  gate_event passed "$count"
   exit 0
 fi
 
 if [ "$count" -ge "$max" ]; then
   rm -f "$counter"
+  gate_event gave-up "$count"
   # Exit 0 lets the agent stop; it must still report the failure in its handoff entry.
   exit 0
 fi
 
 echo $((count + 1)) >"$counter"
+gate_event bounced "$((count + 1))"
 printf '%s\nQuality gate (attempt %s of %s): fix these problems before you finish. If you cannot fix them, mark your plan items BLOCKED in plan.md and explain why in handoff.md.\n' \
   "$problems" "$((count + 1))" "$max" >&2
 exit 2

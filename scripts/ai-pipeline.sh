@@ -23,7 +23,13 @@ MAX_FIX_ROUNDS="${MAX_FIX_ROUNDS:-2}"
 TASK_DIR="docs/tasks/${TASK_ID}"
 LOG_DIR="${TASK_DIR}/pipeline-logs"
 
-for bin in claude jq git flutter; do
+# Use the FVM-pinned SDK when the project has one.
+if [ -f .claude/hooks/use-fvm.sh ]; then
+  . .claude/hooks/use-fvm.sh
+  sdk=$(fvm_sdk_bin "$PWD") && export PATH="$sdk:$PATH"
+fi
+
+for bin in claude jq git flutter node; do
   command -v "$bin" >/dev/null || { echo "Missing required command: $bin" >&2; exit 1; }
 done
 [ -f pubspec.yaml ] || { echo "Run this from the Flutter project root (pubspec.yaml not found)." >&2; exit 1; }
@@ -37,7 +43,7 @@ export BASH_DEFAULT_TIMEOUT_MS="${BASH_DEFAULT_TIMEOUT_MS:-600000}"
 ALLOWED_TOOLS="Read,Write,Edit,Glob,Grep,Agent,Skill,\
 Bash(flutter *),Bash(dart *),\
 Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git ls-files *),Bash(git branch *),\
-Bash(git rev-parse *),Bash(mkdir *)"
+Bash(git rev-parse *),Bash(mkdir *),Bash(node .claude/scripts/wf.mjs *)"
 
 mkdir -p "$LOG_DIR"
 
@@ -149,12 +155,20 @@ Findings (JSON): ${findings}" | jq -r '.result' >&2
   done
 }
 
+final_check() {
+  echo "▶ final check…" >&2
+  node .claude/scripts/wf.mjs final-check "$TASK_ID" >&2 || {
+    echo "⛔ Final check failed. Fix it (or run /dev-workflow ${TASK_ID} to let the agents fix it), then rerun with STAGE=review." >&2
+    exit 5
+  }
+}
+
 ensure_branch
 
 case "$STAGE" in
-  analyze) stage_analyze; stage_implement; stage_review ;;
-  implement) stage_implement; stage_review ;;
-  review) stage_review ;;
+  analyze) stage_analyze; stage_implement; stage_review; final_check ;;
+  implement) stage_implement; stage_review; final_check ;;
+  review) stage_review; final_check ;;
   *) echo "Unknown STAGE: $STAGE (use analyze, implement or review)" >&2; exit 1 ;;
 esac
 

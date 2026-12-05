@@ -26,7 +26,9 @@
 - Errors: ...
 
 ## Design
-<link or screenshot reference>
+- Figma: <https://www.figma.com/design/<fileKey>/<name>?node-id=<id>> (one link per screen/state), or
+- Screenshot: <path in the repo>
+- None → add an open question
 
 ## Assumptions
 - ...

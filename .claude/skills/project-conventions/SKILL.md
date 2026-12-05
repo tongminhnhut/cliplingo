@@ -8,6 +8,9 @@ user-invocable: false
 
 > Edit this file to match your team. Keep every rule checkable by a reviewer.
 
+## Flutter SDK
+If the project has `.fvmrc`, the Flutter version is pinned with FVM. A SessionStart hook puts `.fvm/flutter_sdk/bin` first on PATH, so `flutter` and `dart` in every command below are the pinned SDK. If `flutter --version` does not match `.fvmrc`, use `fvm flutter` / `fvm dart` instead. Never change the Flutter version or `.fvmrc` unless the task asks for it.
+
 ## Folder layout (feature-first)
 ```
 lib/

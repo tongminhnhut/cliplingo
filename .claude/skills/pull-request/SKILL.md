@@ -25,6 +25,7 @@ git rebase origin/<default-branch>
 - Run `dart format --set-exit-if-changed lib test`, `flutter analyze` and `flutter test`. Any failure → stop.
 
 ## 3. Commits
+- `/dev-workflow` already committed one Conventional Commit per stage (checkpoints). Keep them as they are; do not squash or rewrite them unless the user asks. Only commit leftovers.
 - Conventional Commits: `feat(scope): ...`, `fix(scope): ...`, `test: ...`, `refactor: ...`.
 - Stage files explicitly by path. Never `git add -A` without reading `git status` first.
 - Do not commit `.env*`, build output, IDE files or large binaries.

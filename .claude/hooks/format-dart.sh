@@ -3,6 +3,8 @@
 # Never blocks: formatting problems are fixed silently, other failures are ignored.
 
 input=$(cat)
+. "$(dirname "$0")/use-fvm.sh"
+sdk=$(fvm_sdk_bin "${CLAUDE_PROJECT_DIR:-$PWD}") && PATH="$sdk:$PATH"
 command -v jq >/dev/null 2>&1 || exit 0
 command -v dart >/dev/null 2>&1 || exit 0
 

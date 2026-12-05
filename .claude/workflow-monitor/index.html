@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workflow Monitor</title>
+<style>
+  :root{
+    --bg:#f6f7f9;--panel:#fff;--text:#16181d;--muted:#667085;--line:#e4e7ec;--soft:#f2f4f7;
+    --accent:#2563eb;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--run:#2563eb;--gate:#9333ea;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#0d1016;--panel:#151922;--text:#e6e8ee;--muted:#8b93a7;--line:#262c38;--soft:#1c2130;
+      --accent:#60a5fa;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--run:#60a5fa;--gate:#c084fc}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+  header{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+  header h1{font-size:15px;margin:0;font-weight:650}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--muted);display:inline-block}
+  .dot.live{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
+  .meta{color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
+  .meta b{color:var(--text);font-weight:600}
+  .grow{flex:1}
+  select{font:inherit;color:var(--text);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:5px 8px;max-width:100%}
+  main{padding:14px 16px 40px;display:grid;gap:14px;max-width:1500px;margin:0 auto}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+  .panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-weight:650;display:flex;justify-content:space-between;gap:8px}
+  .cols{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px}
+  .cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+  @media (max-width:980px){.cols,.cols2{grid-template-columns:1fr}}
+  .stack{display:grid;gap:14px;align-content:start;min-width:0}
+  .title{font-size:16px;font-weight:650;margin:0}
+  .sub{color:var(--muted)}
+  /* stepper */
+  .steps{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:10px}
+  @media (max-width:760px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .step{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--soft);min-width:0}
+  .step .n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .step .s{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .step.done{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 9%,var(--panel))}
+  .step.running{border-color:var(--run);background:color-mix(in srgb,var(--run) 10%,var(--panel));animation:glow 1.6s ease-in-out infinite}
+  .step.blocked{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--panel))}
+  .step.gate{border-color:var(--gate);background:color-mix(in srgb,var(--gate) 10%,var(--panel))}
+  .step.skipped{opacity:.55}
+  @keyframes glow{50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--run) 22%,transparent)}}
+  /* agents */
+  .agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+  .agent{border:1px solid var(--line);border-left:4px solid var(--c,var(--muted));border-radius:10px;padding:8px 10px;background:var(--panel);min-width:0}
+  .agent.running{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 40%,transparent);animation:pulse 1.8s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 15%,transparent)}}
+  .agent .top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .agent .name{font-weight:650;font-family:var(--mono);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .agent .act{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+  .agent .desc{font-size:12px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .agent .nums{display:flex;gap:10px;font-size:11px;color:var(--muted);margin-top:4px}
+  .orch{--c:var(--accent)}
+  .badge{font-size:10px;font-weight:700;border-radius:999px;padding:1px 7px;color:#fff;white-space:nowrap}
+  .m-opus{background:#7c3aed}.m-sonnet{background:#0891b2}.m-haiku{background:#65a30d}.m-fable{background:#db2777}.m-inherit{background:#64748b}
+  .pill{font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap;border:1px solid transparent}
+  .st-running,.st-IN-PROGRESS{color:var(--run);border-color:var(--run)}
+  .st-done,.st-DONE,.st-APPROVE{color:var(--ok);border-color:var(--ok)}
+  .st-blocked,.st-BLOCKED,.st-failed,.st-REQUEST-CHANGES{color:var(--bad);border-color:var(--bad)}
+  .st-PARTIAL,.st-interrupted,.st-stale,.st-APPROVE-WITH-COMMENTS{color:var(--warn);border-color:var(--warn)}
+  .st-idle,.st-TODO,.st-pending,.st-skipped{color:var(--muted);border-color:var(--line)}
+  .st-gate{color:var(--gate);border-color:var(--gate)}
+  /* graph */
+  svg{display:block;width:100%;height:auto}
+  .g-node circle{fill:var(--soft);stroke:var(--c);stroke-width:2.5}
+  .g-node.running circle{fill:color-mix(in srgb,var(--c) 22%,var(--panel))}
+  .g-node.idle circle{stroke:var(--line)}
+  .g-node text{fill:var(--text);font-size:13px;font-family:var(--mono);text-anchor:middle}
+  .g-node .lbl{fill:var(--muted);font-size:12px}
+  .deleg{stroke:var(--line);stroke-width:1.5;fill:none}
+  .deleg.used{stroke:var(--muted)}
+  .deleg.live{stroke:var(--run);stroke-width:2.5;stroke-dasharray:7 6;animation:flow 0.9s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-13}}
+  .arc{fill:none;stroke:var(--accent);opacity:.55}
+  .arc.latest{opacity:1;stroke:var(--ok)}
+  .arcl{fill:var(--muted);font-size:11px;text-anchor:middle}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:6px}
+  /* timeline */
+  .tl{display:grid;gap:5px}
+  .tl-row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;align-items:center}
+  .tl-name{font-family:var(--mono);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tl-track{position:relative;height:20px;background:var(--soft);border-radius:6px;overflow:hidden}
+  .tl-bar{position:absolute;top:2px;bottom:2px;border-radius:4px;background:var(--c);opacity:.85;min-width:3px;color:#fff;font-size:10px;line-height:16px;padding:0 4px;overflow:hidden;white-space:nowrap}
+  .tl-bar.running{background:repeating-linear-gradient(45deg,var(--c),var(--c) 6px,color-mix(in srgb,var(--c) 60%,#fff) 6px,color-mix(in srgb,var(--c) 60%,#fff) 12px);background-size:17px 17px;animation:stripes 1s linear infinite}
+  .tl-bar.failed,.tl-bar.interrupted,.tl-bar.stale{opacity:.45}
+  @keyframes stripes{to{background-position:17px 0}}
+  .tl-axis{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-left:128px}
+  /* tables & lists */
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11px;color:var(--muted);font-weight:600}
+  td.tag{font-family:var(--mono);font-size:11px;font-weight:700}
+  .feed{display:grid;gap:8px;max-height:640px;overflow:auto;padding-right:2px}
+  .card{border:1px solid var(--line);border-left:4px solid var(--c,var(--muted));border-radius:10px;padding:8px 10px}
+  .card .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .card .hd b{font-family:var(--mono);font-size:12px}
+  .card .row{margin-top:4px}
+  .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  pre{margin:4px 0 0;background:var(--soft);border-radius:8px;padding:8px;font:11px/1.45 var(--mono);white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto}
+  details summary{cursor:pointer;color:var(--muted);font-size:12px}
+  .files{font-family:var(--mono);font-size:11px;margin:4px 0 0;padding-left:16px}
+  .blk{color:var(--bad)}
+  .log{font-family:var(--mono);font-size:11px;max-height:640px;overflow:auto}
+  .log div{display:grid;grid-template-columns:62px 120px minmax(0,1fr);gap:8px;padding:3px 0;border-bottom:1px dashed var(--line)}
+  .log .t{color:var(--muted)}
+  .log .w{color:var(--c,var(--muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .log .x{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .finding{display:flex;gap:8px;align-items:baseline;padding:3px 0}
+  .sev{font-size:10px;font-weight:700;border-radius:4px;padding:0 5px;color:#fff}
+  .sev-BLOCKER{background:var(--bad)}.sev-MAJOR{background:var(--warn)}.sev-MINOR{background:#ca8a04}.sev-NIT{background:#64748b}
+  .empty{color:var(--muted);padding:6px 0}
+  .banner{border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--muted)}
+  code{font-family:var(--mono);font-size:12px;background:var(--soft);padding:1px 5px;border-radius:5px}
+  .demo{background:var(--gate);color:#fff;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <span id="dot" class="dot" title="connection"></span>
+  <h1>Workflow Monitor</h1>
+  <span id="demo"></span>
+  <div class="meta" id="meta"></div>
+  <span class="grow"></span>
+  <label class="sub" for="task">Task</label>
+  <select id="task"></select>
+</header>
+<main id="app"><div class="banner">Connecting…</div></main>
+
+<script>
+const PIPELINE = ['task-analyst','architect','api-developer','logic-developer','ui-developer','test-engineer','code-reviewer','pr-creator'];
+const SHORT = {'task-analyst':'analyst','architect':'arch','api-developer':'api','logic-developer':'logic','ui-developer':'ui','test-engineer':'test','code-reviewer':'review','pr-creator':'pr'};
+const COLORS = {orange:'#ea580c',blue:'#2563eb',red:'#dc2626',green:'#16a34a',cyan:'#0891b2',purple:'#7c3aed',yellow:'#ca8a04',pink:'#db2777'};
+const STAGE_LABEL = {setup:'Setup',analysis:'Analysis',architecture:'Architecture',implementation:'Implementation',tests:'Tests',review:'Review & fix','final-check':'Final check',pr:'Pull request'};
+let S = null, selected = null, manual = false, logFilter = 'all';
+const openDetails = new Set();
+try { selected = localStorage.getItem('wm.task'); manual = !!selected; } catch {}
+
+const $ = (id) => document.getElementById(id);
+const st = (v) => 'st-' + String(v ?? 'pending').replace(/[^A-Za-z0-9]+/g, '-');
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clock = (ts) => ts ? new Date(ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}) : '';
+function dur(ms){ if(ms==null||ms<0) return ''; const s=Math.round(ms/1000); if(s<60) return s+'s'; const m=Math.floor(s/60); if(m<60) return m+'m '+(s%60)+'s'; return Math.floor(m/60)+'h '+(m%60)+'m'; }
+const ago = (ts) => ts ? dur(Date.now()-ts)+' ago' : '';
+function agentColor(name){ const a=(S?.agents||[]).find(x=>x.name===name); return a&&COLORS[a.color] ? COLORS[a.color] : (name==='orchestrator' ? 'var(--accent)' : '#64748b'); }
+const modelOf = (name) => ((S?.agents||[]).find(x=>x.name===name)?.model || 'inherit').toLowerCase().replace(/[^a-z].*$/,'') || 'inherit';
+
+function connect(){
+  const es = new EventSource('/api/stream');
+  es.addEventListener('state', (m) => { $('dot').className='dot live'; S = JSON.parse(m.data); S._clientOffset = Date.now() - S.now; render(); });
+  es.onerror = () => { $('dot').className='dot'; };
+}
+
+function currentTask(){
+  if(!S || !S.tasks.length) return null;
+  if(!manual || !S.tasks.find(t=>t.id===selected)) selected = S.tasks[0].id;
+  return S.tasks.find(t=>t.id===selected);
+}
+
+function render(){
+  for (const d of document.querySelectorAll('details[data-k]')) d.open ? openDetails.add(d.dataset.k) : openDetails.delete(d.dataset.k);
+  const p = S.project;
+  $('demo').innerHTML = S.demo ? '<span class="demo">DEMO DATA</span>' : '';
+  $('meta').innerHTML = `<span><b>${esc(p.name)}</b></span><span>branch <b>${esc(p.branch||'–')}</b></span><span>Flutter <b>${esc(p.flutter||'global')}</b></span>`;
+  const sel = $('task');
+  const t = currentTask();
+  sel.innerHTML = S.tasks.map(x => `<option value="${esc(x.id)}"${t&&x.id===t.id?' selected':''}>${esc(x.id)}${x.title?' — '+esc(x.title):''}</option>`).join('') || '<option>no tasks</option>';
+  if(!t){ $('app').innerHTML = `<div class="stack">${agentsPanel(null)}<div class="banner">No task yet. Run <code>/dev-workflow &lt;TASK-ID&gt; &lt;description&gt;</code> in Claude Code — this page updates by itself.</div>${logPanel(null)}</div>`; bindLog(); tick(); return; }
+  const runs = S.runs.filter(r=>r.task===t.id);
+  $('app').innerHTML = `
+    <section class="panel">
+      <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><p class="title">${esc(t.id)}${t.title?' · '+esc(t.title):''}</p><span class="sub" data-ago="${t.lastActivity}"></span></div>
+      <div class="steps">${t.stages.map(s=>`<div class="step ${esc(s.status)}" title="${esc(s.note||'')}"><div class="n">${esc(STAGE_LABEL[s.name]||s.name)}</div><div class="s">${esc(stageText(s))}</div></div>`).join('')}</div>
+    </section>
+    <div class="cols">
+      <div class="stack">${agentsPanel(t, runs)}${graphPanel(t, runs)}${timelinePanel(runs)}</div>
+      <div class="stack">${planPanel(t)}${reviewPanel(t)}${checkPanel(t)}</div>
+    </div>
+    <div class="cols2">${handoffPanel(t)}${logPanel(t)}</div>`;
+  bindLog(); tick();
+}
+
+function stageText(s){
+  const map={pending:'pending',running:'running…',done:'done',skipped:'skipped',blocked:'blocked',gate:'waiting for you'};
+  return (map[s.status]||s.status) + (s.ts ? ' · '+clock(s.ts) : '');
+}
+
+function agentState(name, t, runs){
+  const mine = (runs||S.runs).filter(r=>r.agent===name);
+  const live = mine.filter(r=>r.status==='running');
+  const last = live[0] || mine[mine.length-1];
+  let status = live.length ? 'running' : last ? last.status : 'idle';
+  const h = t ? t.handoff.filter(x=>x.agent===name).pop() : null;
+  if(!live.length && h && h.status==='BLOCKED') status='blocked';
+  return {mine, live, last, status, h};
+}
+
+function agentsPanel(t, runs){
+  const names = [...new Set([...PIPELINE.filter(n=>S.agents.some(a=>a.name===n)), ...S.agents.map(a=>a.name), ...(runs||S.runs).map(r=>r.agent)])];
+  const o = S.orchestrator;
+  const orch = `<div class="agent orch"><div class="top"><span class="name">orchestrator</span><span class="badge m-inherit">/dev-workflow</span></div>
+    <div class="desc">${o.stage ? esc(`${o.stage.task}: ${o.stage.stage} → ${o.stage.status}`) : 'main session'}</div>
+    <div class="act">${esc(o.lastTool?.text||'–')}</div><div class="nums"><span data-ago="${o.lastTool?.ts||''}"></span><span>${o.tools} tool calls</span></div></div>`;
+  const cards = names.map(n=>{
+    const a = agentState(n, t, runs); const c = agentColor(n); const r = a.live[0]||a.last;
+    const timer = a.live.length ? `<span data-elapsed="${r.start}"></span>` : r ? `<span>${esc(dur((r.end||r.start)-r.start))}</span>` : '';
+    return `<div class="agent ${a.status}" style="--c:${c}">
+      <div class="top"><span class="name" title="${esc(n)}">${esc(n)}</span><span class="badge m-${esc(modelOf(n))}">${esc(modelOf(n))}</span></div>
+      <div class="top" style="margin-top:4px"><span class="pill ${st(a.status)}">${esc(a.status)}${a.live.length>1?' ×'+a.live.length:''}</span>${timer}</div>
+      <div class="desc" title="${esc(r?.prompt||'')}">${esc(r?.desc || (a.h ? 'handoff #'+a.h.n : '—'))}</div>
+      <div class="act" title="${esc(r?.lastTool?.text||'')}">${esc(r?.lastTool?.text || r?.lastError || '')}</div>
+      <div class="nums"><span>${a.mine.length} run${a.mine.length===1?'':'s'}</span><span>${a.mine.reduce((s,x)=>s+x.tools,0)} tools</span>${a.mine.some(x=>x.gate)?`<span title="quality gate bounces">gate ↺${a.mine.reduce((s,x)=>s+(x.gate||0),0)}</span>`:''}</div>
+    </div>`;}).join('');
+  return `<section class="panel"><h2>Agents <span>${S.runs.filter(r=>r.status==='running').length} running</span></h2><div class="agents">${orch}${cards}</div></section>`;
+}
+
+function graphPanel(t, runs){
+  const names = PIPELINE.filter(n=>S.agents.some(a=>a.name===n));
+  for (const r of runs) if(!names.includes(r.agent)) names.push(r.agent);
+  const W=1000, gap=W/names.length, y=150, ox=W/2, oy=36;
+  const pos = Object.fromEntries(names.map((n,i)=>[n, gap/2 + i*gap]));
+  const used = new Set(runs.map(r=>r.agent)), live = new Set(runs.filter(r=>r.status==='running').map(r=>r.agent));
+  let s = `<svg viewBox="0 0 ${W} 330" role="img" aria-label="Agent coordination graph"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>`;
+  for (const n of names) s += `<path class="deleg ${live.has(n)?'live':used.has(n)?'used':''}" d="M${ox},${oy+18} C${ox},${y-60} ${pos[n]},${oy+40} ${pos[n]},${y-28}"/>`;
+  const hs = t.handoff, pairs = {};
+  for (let i=1;i<hs.length;i++){ const a=hs[i-1].agent, b=hs[i].agent; if(a===b||pos[a]==null||pos[b]==null) continue; const k=a+'>'+b; (pairs[k] ||= {a,b,n:[],last:false}).n.push(hs[i-1].n); if(i===hs.length-1) pairs[k].last=true; }
+  for (const p of Object.values(pairs)){
+    const x1=pos[p.a], x2=pos[p.b], h=Math.min(110, 30+Math.abs(x2-x1)*0.22), dir = x2>x1 ? 1 : -1;
+    const y0 = y+58, yc = y0 + h*(dir>0?1:1.25);
+    s += `<path class="arc ${p.last?'latest':''}" stroke-width="${1.5+Math.min(3,p.n.length-1)}" marker-end="url(#ah)" d="M${x1},${y0} Q${(x1+x2)/2},${yc} ${x2},${y0+4}"><title>handoff ${esc(p.a)} → ${esc(p.b)} (entries #${p.n.join(', #')})</title></path>`;
+    s += `<text class="arcl" x="${(x1+x2)/2}" y="${y0+h/2*(dir>0?1:1.25)+4}">#${p.n.join(',')}</text>`;
+  }
+  s += `<g class="g-node ${S.runs.some(r=>r.status==='running')?'running':''}" style="--c:var(--accent)"><circle cx="${ox}" cy="${oy}" r="18"/><text x="${ox}" y="${oy+4}">◎</text><text class="lbl" x="${ox+28}" y="${oy+4}" style="text-anchor:start">orchestrator</text></g>`;
+  for (const n of names) s += `<g class="g-node ${live.has(n)?'running':used.has(n)||t.handoff.some(h=>h.agent===n)?'':'idle'}" style="--c:${agentColor(n)}"><title>${esc(n)}</title><circle cx="${pos[n]}" cy="${y}" r="26"/><text x="${pos[n]}" y="${y+4}">${esc((SHORT[n]||n).slice(0,6))}</text><text class="lbl" x="${pos[n]}" y="${y+46}">${esc(modelOf(n))}</text></g>`;
+  s += '</svg>';
+  return `<section class="panel"><h2>Coordination <span>${hs.length} handoff entries</span></h2>${s}
+    <div class="legend"><span>— — orchestrator delegates (animated = running now)</span><span style="color:var(--accent)">⌒ handoff.md: contract passed to the next agent</span><span style="color:var(--ok)">⌒ latest handoff</span></div></section>`;
+}
+
+function timelinePanel(runs){
+  if(!runs.length) return `<section class="panel"><h2>Timeline</h2><div class="empty">No subagent runs recorded for this task yet.</div></section>`;
+  const now = Date.now() - (S._clientOffset||0);
+  const endOf = (r) => r.end || (r.status==='running' ? now : (r.lastTool?.ts || r.start));
+  const t0 = Math.min(...runs.map(r=>r.start)), t1 = Math.max(...runs.map(endOf));
+  const span = Math.max(1000, t1-t0);
+  const rank = (n) => { const i = PIPELINE.indexOf(n); return i < 0 ? 99 : i; };
+  const names = [...new Set(runs.map(r=>r.agent))].sort((a,b)=>rank(a)-rank(b));
+  const rows = names.map(n=>`<div class="tl-row"><div class="tl-name" style="color:${agentColor(n)}">${esc(n)}</div><div class="tl-track">${
+    runs.filter(r=>r.agent===n).map(r=>{ const end = endOf(r); const l=(r.start-t0)/span*100, w=Math.max(.6,(end-r.start)/span*100);
+      return `<div class="tl-bar ${esc(r.status)}" style="--c:${agentColor(n)};left:${l}%;width:${w}%" title="${esc(`${r.agent} · ${r.status} · ${dur(end-r.start)} · ${r.tools} tools\n${r.desc||''}`)}">${w>8?esc(r.desc||''):''}</div>`;}).join('')
+  }</div></div>`).join('');
+  return `<section class="panel"><h2>Timeline <span>${esc(dur(span))}</span></h2><div class="tl">${rows}</div><div class="tl-axis"><span>${clock(t0)}</span><span>${clock(t1)}</span></div></section>`;
+}
+
+function planPanel(t){
+  const items = t.plan?.items || [];
+  if(!items.length) return `<section class="panel"><h2>Plan</h2><div class="empty">${t.plan?'No work items parsed.':'plan.md not written yet.'}</div></section>`;
+  const done = items.filter(i=>i.status==='DONE').length;
+  return `<section class="panel"><h2>Plan <span>${done}/${items.length} done</span></h2><table><thead><tr><th>#</th><th>Tag</th><th>Item</th><th>Status</th></tr></thead><tbody>${
+    items.map(i=>`<tr><td>${esc(i.n)}</td><td class="tag" style="color:${agentColor(i.owner)}">${esc(i.tag)}</td><td>${esc(i.item)}${i.depends&&i.depends!=='–'?`<div class="sub" style="font-size:11px">after ${esc(i.depends)}${i.parallel&&/yes/i.test(i.parallel)?' · parallel':''}</div>`:''}</td><td><span class="pill ${st(i.status)}">${esc(i.status)}</span></td></tr>`).join('')
+  }</tbody></table>${t.plan.interfaces?`<details data-k="if-${esc(t.id)}"${openDetails.has('if-'+t.id)?' open':''}><summary>Interfaces agreed between layers</summary><pre>${esc(t.plan.interfaces)}</pre></details>`:''}</section>`;
+}
+
+function reviewPanel(t){
+  const r = t.review;
+  if(!r) return `<section class="panel"><h2>Review</h2><div class="empty">No review yet.</div></section>`;
+  return `<section class="panel"><h2>Review <span>round ${esc(r.round)}</span></h2>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="pill ${st(r.verdict)}">${esc(r.verdict||'in progress')}</span><span class="sub">${esc(r.checks)}</span></div>
+    ${r.acceptance?`<div class="row sub" style="margin-top:6px">AC: ${esc(r.acceptance)}</div>`:''}
+    <div style="margin-top:6px">${r.findings.map(f=>`<div class="finding"><span class="sev sev-${esc(f.severity)}">${esc(f.severity)}</span><span>${esc(f.title)}</span></div>`).join('')||'<div class="empty">No findings.</div>'}</div></section>`;
+}
+
+function checkPanel(t){
+  const fc = t.finalCheck, cps = t.checkpoints||[];
+  if(!fc && !cps.length) return '';
+  return `<section class="panel"><h2>Final check & commits</h2>${fc?`<div style="display:flex;gap:6px;flex-wrap:wrap">${(fc.steps||[]).map(s=>`<span class="pill ${st(s.ok?'done':'failed')}">${s.ok?'✓':'✗'} ${esc(s.name)} ${esc(dur(s.ms))}</span>`).join('')}</div>${fc.ok?'':`<pre>${esc(fc.tail||'')}</pre>`}`:''}
+    ${cps.length?`<div style="margin-top:8px">${cps.slice().reverse().map(c=>`<div class="finding"><code>${esc(c.sha)}</code><span>${esc(c.subject)}</span></div>`).join('')}</div>`:''}</section>`;
+}
+
+function handoffPanel(t){
+  const hs = t.handoff.slice().reverse();
+  return `<section class="panel"><h2>Handoffs <span>handoff.md</span></h2><div class="feed">${hs.map(h=>`
+    <div class="card" style="--c:${agentColor(h.agent)}">
+      <div class="hd"><b>#${esc(h.n)} ${esc(h.agent)}</b>${h.notesFor?`<span class="sub">→ ${esc(h.notesFor)}</span>`:''}<span class="pill ${st(h.status)}">${esc(h.status)}</span><span class="sub">${esc(h.time)}</span></div>
+      ${h.planItems?`<div class="row"><span class="k">items</span> ${esc(h.planItems)}</div>`:''}
+      ${h.checks?`<div class="row"><span class="k">checks</span> ${esc(h.checks)}</div>`:''}
+      ${h.blockers&&!/^none$/i.test(h.blockers)?`<div class="row blk"><span class="k">blockers</span> ${esc(h.blockers)}</div>`:''}
+      ${h.contracts?`<details data-k="c-${esc(t.id)}-${esc(h.n)}"${openDetails.has(`c-${t.id}-${h.n}`)?' open':''}><summary>Contract for next agent</summary><pre>${esc(h.contracts)}</pre></details>`:''}
+      ${h.files.length?`<details data-k="f-${esc(t.id)}-${esc(h.n)}"${openDetails.has(`f-${t.id}-${h.n}`)?' open':''}><summary>${h.files.length} files changed</summary><ul class="files">${h.files.map(f=>`<li>${esc(f)}</li>`).join('')}</ul></details>`:''}
+      ${h.notes?`<div class="row sub">${esc(h.notes)}</div>`:''}
+    </div>`).join('') || '<div class="empty">No handoff entries yet.</div>'}</div></section>`;
+}
+
+function logPanel(t){
+  const who = [...new Set(S.log.map(l=>l.who))];
+  const rows = S.log.filter(l => (!t || !l.task || l.task===t.id) && (logFilter==='all' || l.who===logFilter)).slice(-250).reverse();
+  return `<section class="panel"><h2>Activity <select id="logf" style="text-transform:none;font-size:11px;padding:2px 6px"><option value="all">all</option>${who.map(w=>`<option${w===logFilter?' selected':''}>${esc(w)}</option>`).join('')}</select></h2>
+    <div class="log">${rows.map(l=>`<div><span class="t">${clock(l.ts)}</span><span class="w" style="--c:${agentColor(l.who)}">${esc(l.who)}</span><span class="x" title="${esc(l.text)}">${esc(l.text)}</span></div>`).join('')||'<div class="empty">No events yet.</div>'}</div></section>`;
+}
+
+function bindLog(){ const f=$('logf'); if(f) f.onchange=()=>{ logFilter=f.value; render(); }; }
+
+function tick(){
+  const off = S?._clientOffset||0;
+  for (const el of document.querySelectorAll('[data-elapsed]')) el.textContent = dur(Date.now()-off-Number(el.dataset.elapsed));
+  for (const el of document.querySelectorAll('[data-ago]')) el.textContent = el.dataset.ago ? ago(Number(el.dataset.ago)+off) : '';
+}
+
+$('task').onchange = (e) => { selected = e.target.value; manual = true; try{ localStorage.setItem('wm.task', selected); }catch{} render(); };
+setInterval(tick, 1000);
+setInterval(() => { if (S && S.runs.some(r=>r.status==='running')) render(); }, 5000);
+connect();
+</script>
+</body>
+</html>

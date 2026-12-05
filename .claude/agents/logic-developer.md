@@ -2,7 +2,7 @@
 name: logic-developer
 description: Implements Flutter business logic as Cubits and States — state design, copyWith, async loading, pagination, forms and validators, stream subscriptions — plus their bloc_test tests. Use for plan items tagged LOGIC, or whenever a Cubit, State or validator must be created or changed.
 tools: Read, Grep, Glob, Write, Edit, Bash
-model: sonnet
+model: opus
 color: green
 skills:
   - business-logic

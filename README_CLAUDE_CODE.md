@@ -121,8 +121,23 @@ Lưu ý:
 | `format-dart.sh` | Sau mỗi `Edit`/`Write` | `dart format` file `.dart` vừa sửa (bỏ qua file sinh tự động) |
 | `verify-subagent.sh` | Khi `api/logic/ui-developer`, `test-engineer`, `architect` định kết thúc | Chạy `flutter analyze` + các file `_test.dart` đã đổi. Lỗi → exit 2 → agent nhận log lỗi và phải sửa. Sau 3 lần vẫn lỗi thì cho dừng, agent phải ghi BLOCKED vào handoff |
 
-Hooks cần `jq` (`brew install jq`); không có `jq` thì hook tự bỏ qua, không làm hỏng phiên. Đổi số lần thử bằng biến `VERIFY_MAX_RETRIES`.
-Lần đầu mở Claude Code sau khi thêm hooks, hãy chạy `chmod +x .claude/hooks/*.sh scripts/*.sh`.
+| `fvm-env.sh` | Đầu mỗi phiên (`SessionStart`) | Nếu project có `.fvmrc`, đưa SDK đã pin lên đầu PATH → mọi lệnh `flutter`/`dart` của agent dùng đúng version. Clone mới / git worktree không có `.fvm/` thì lấy thẳng từ cache `~/fvm/versions/<version>` (`use-fvm.sh`, các hook khác và `wf.mjs` cũng dùng cách này) |
+| `wf-event.mjs` | Mọi prompt, tool call, subagent start/stop | Ghi 1 dòng JSON vào `.dev-workflow/events.jsonl` cho `/workflow-monitor`. Không bao giờ chặn phiên |
+
+Hooks cần `jq` (`brew install jq`) và Node.js 18+; thiếu thì hook tự bỏ qua, không làm hỏng phiên. Đổi số lần thử bằng biến `VERIFY_MAX_RETRIES`. Bộ cài đã tự `chmod +x`.
+
+### Theo dõi live: `/workflow-monitor`
+Gõ `/workflow-monitor` → mở `http://127.0.0.1:4317` (chỉ nghe trên máy bạn, chỉ đọc file). Trang tự cập nhật khi `/dev-workflow` chạy ở **bất kỳ** phiên Claude Code nào của project:
+- **Stages**: 8 bước của pipeline, bước đang chạy / đang chờ bạn duyệt / bị chặn.
+- **Agents**: mỗi agent đang làm gì, model, tool vừa gọi, thời gian chạy, số lần bị quality gate bắt sửa.
+- **Coordination**: orchestrator giao việc cho ai (đường nét đứt chạy = đang chạy), và cung handoff = contract agent trước chuyển cho agent sau.
+- **Timeline**, **Plan**, **Review**, **Final check & commits**, **Handoffs** (contract từng bước), **Activity** (log từng tool call, lọc theo agent).
+
+`/workflow-monitor demo` mở dữ liệu mẫu để xem thử; `/workflow-monitor stop` tắt server. Cổng đổi trong `.claude/dev-workflow.json` (`monitor.port`).
+
+### Final check & checkpoint commits
+- Sau mỗi stage có thay đổi, orchestrator gọi `node .claude/scripts/wf.mjs checkpoint ...` → 1 commit Conventional. Script **từ chối** commit trên nhánh mặc định hoặc khi có file giống secret (`.env*`, keystore, `key.properties`, `config/prod.json`…).
+- Trước khi tạo PR: `node .claude/scripts/wf.mjs final-check <TASK-ID>` chạy pub get → codegen → gen-l10n → format → analyze → **toàn bộ** test → build debug (cấu hình trong `.claude/dev-workflow.json`, bước nào không áp dụng thì tự bỏ qua).
 
 ### Nếu bạn dùng công cụ chạy nhiều phiên song song (như Orca)
 Mỗi phiên Claude Code mở trong repo (hoặc git worktree của repo) đều tự nhận `.claude/` và `CLAUDE.md`. Cách an toàn: **mỗi phiên một task, một nhánh/worktree**, mỗi phiên chạy `/dev-workflow <TASK-ID>` của riêng nó — handoff nằm trong `docs/tasks/<TASK-ID>/` nên các task không giẫm lên nhau.
@@ -199,17 +214,20 @@ Mẹo: giữ `SKILL.md` dưới ~500 dòng; phần chi tiết đẩy sang file p
 CLAUDE.md                         ← điền stack + lệnh của dự án
 scripts/ai-pipeline.sh            ← chạy pipeline không cần tương tác (claude -p)
 .claude/
-├── hooks/                        ← format-dart.sh, verify-subagent.sh (cổng chất lượng)
-├── settings.json                 ← quyền: cho phép git đọc + flutter analyze/test/format, cấm force-push, rm -rf, đọc keystore/.env
+├── hooks/                        ← format-dart.sh, verify-subagent.sh (cổng chất lượng), fvm-env.sh, wf-event.mjs (log cho monitor)
+├── scripts/wf.mjs                ← stage events, checkpoint commit an toàn, final check
+├── workflow-monitor/             ← server.mjs + index.html (dashboard localhost) + demo/
+├── dev-workflow.json             ← nhánh mặc định, cổng monitor, các bước final check
+├── settings.json                 ← quyền: cho phép git đọc + flutter analyze/test/format + fvm + wf.mjs, cấm force-push, rm -rf, đọc keystore/.env
 ├── agents/
 │   ├── task-analyst.md           (opus)   phân tích task → spec + plan
 │   ├── architect.md              (opus)   dựng cấu trúc app/module + ADR
 │   ├── api-developer.md          (sonnet) Dio, DTO json_serializable, mapper, repository → Result
-│   ├── logic-developer.md        (sonnet) Cubit + State, validator, bloc_test
-│   ├── ui-developer.md           (sonnet) Page/View, BlocBuilder/Listener, ARB, widget test
-│   ├── test-engineer.md          (sonnet) bloc_test, mocktail, widget test, coverage
+│   ├── logic-developer.md        (opus)   Cubit + State, validator, bloc_test
+│   ├── ui-developer.md           (sonnet) Page/View, BlocBuilder/Listener, ARB, widget test, đọc Figma
+│   ├── test-engineer.md          (sonnet) lấp lỗ hổng test: luồng xuyên layer, error path, coverage
 │   ├── code-reviewer.md          (opus)   review read-only, có verdict
-│   └── pr-creator.md             (sonnet) commit, push, tạo draft PR/MR
+│   └── pr-creator.md             (haiku)  commit, push, tạo draft PR/MR
 └── skills/
     ├── project-conventions/      cây thư mục lib/, luật Cubit, luật State, Result/Failure, definition of done
     ├── task-analysis/            + spec-template.md, plan-template.md
@@ -222,6 +240,7 @@ scripts/ai-pipeline.sh            ← chạy pipeline không cần tương tác 
     ├── pull-request/             + pr-template.md (tự nhận GitHub/GitLab)
     ├── handoff-protocol/         giao thức bàn giao qua docs/tasks/<ID>/handoff.md (nạp sẵn cho 8 agent)
     ├── dev-workflow/             lệnh /dev-workflow — nhạc trưởng, làm tiếp được, có chế độ auto
+    ├── workflow-monitor/         lệnh /workflow-monitor — mở dashboard localhost
     ├── team-review/              lệnh /team-review — 3 reviewer dạng agent team
     ├── analyze-task/             lệnh /analyze-task → task-analyst
     ├── review/                   lệnh /review       → code-reviewer
@@ -236,8 +255,10 @@ scripts/ai-pipeline.sh            ← chạy pipeline không cần tương tác 
    │        ⏸ CHỜ BẠN DUYỆT PLAN
    ├─ architect (chỉ khi có item ARCH)
    ├─ api-developer ─► logic-developer ─► ui-developer   (song song nếu plan đã chốt interface)
-   ├─ test-engineer  ──► bug → trả về agent phụ trách layer đó
+   ├─ test-engineer  ──► chỉ thêm test còn thiếu; bug → trả về agent phụ trách layer đó
    ├─ code-reviewer  ──► REQUEST CHANGES → sửa → review lại (tối đa 2 vòng)
+   ├─ final check    ──► pub get, codegen, l10n, format, analyze, toàn bộ test, build debug
+   │        (sau mỗi stage: 1 checkpoint commit · mọi bước hiện live trên /workflow-monitor)
    │        ⏸ HỎI BẠN TRƯỚC KHI PUSH
    └─ pr-creator ────► draft PR (gh) / draft MR (glab)
 ```
@@ -246,19 +267,27 @@ scripts/ai-pipeline.sh            ← chạy pipeline không cần tương tác 
 
 ## 5. Cài đặt
 
-1. Copy `CLAUDE.md` và thư mục `.claude/` vào **gốc repo** của bạn.
-   - Muốn dùng cho mọi dự án: copy `agents/` và `skills/` vào `~/.claude/` (cấp user). Cấp project (`.claude/`) được ưu tiên hơn nếu trùng tên.
-2. Mở `CLAUDE.md`, điền các chỗ `<...>`: phiên bản Flutter, gói lint, flavor, nhánh mặc định, GitHub hay GitLab, có commit file `*.g.dart` không.
-3. Mở `.claude/skills/project-conventions/SKILL.md`, sửa cho đúng quy ước team bạn.
-4. Cài và đăng nhập CLI: `gh auth login` (GitHub) hoặc `glab auth login` (GitLab).
-5. Khởi động lại Claude Code trong repo (subagent được nạp lúc mở phiên).
-6. Commit thư mục `.claude/` để cả team dùng chung.
+Kit nằm ở repo riêng `flutter-claude-kit` và được cài vào từng project bằng 1 lệnh:
+```bash
+<đường-dẫn>/flutter-claude-kit/install.sh <project-flutter>            # cài hoặc cập nhật
+<đường-dẫn>/flutter-claude-kit/install.sh <project-flutter> --dry-run  # xem trước
+```
+Bộ cài copy agents/skills/hooks/scripts/monitor, **merge** `.claude/settings.json` (giữ hook và quyền riêng của project), thêm dòng vào `.gitignore`, tạo `CLAUDE.md` nếu chưa có. File bị ghi đè được backup vào `.claude/.kit-backup/<thời-điểm>/`.
+
+Sau khi cài:
+1. Điền các chỗ `<...>` trong `CLAUDE.md` và `defaultBranch` trong `.claude/dev-workflow.json`.
+2. Pin Flutter: `fvm use <version>` (tạo `.fvmrc`; `.fvm/` đã được ignore).
+3. Sửa `.claude/skills/project-conventions/SKILL.md` cho đúng quy ước team.
+4. `gh auth login` (GitHub) hoặc `glab auth login` (GitLab).
+5. Repo phải có git và ít nhất 1 commit; mở lại Claude Code trong repo.
+6. Commit `.claude/`, `CLAUDE.md`, `.fvmrc` để cả team dùng chung.
 
 ## 6. Cách dùng
 
 | Bạn muốn | Gõ |
 |---|---|
 | Chạy trọn pipeline cho 1 task | `/dev-workflow PROJ-123 Thêm đăng nhập bằng OTP` |
+| Xem pipeline chạy live trên trình duyệt | `/workflow-monitor` (tắt: `/workflow-monitor stop`, xem mẫu: `/workflow-monitor demo`) |
 | Chỉ phân tích task | `/analyze-task PROJ-123 ...` |
 | Review nhánh hiện tại | `/review PROJ-123` |
 | Tạo draft PR/MR | `/ship PROJ-123 reviewer: @alice` |
