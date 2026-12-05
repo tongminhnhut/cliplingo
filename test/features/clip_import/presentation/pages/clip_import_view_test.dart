@@ -204,7 +204,8 @@ void main() {
   });
 
   testWidgets(
-    'navigates to /clip/next and calls confirmationHandled when confirmed',
+    'navigates to /clip/transcript and calls confirmationHandled when '
+    'confirmed',
     (tester) async {
       const selected = ClipImportState(
         status: ClipImportStatus.selected,
@@ -228,7 +229,7 @@ void main() {
             ),
           ),
           GoRoute(
-            path: '/clip/next',
+            path: '/clip/transcript',
             builder: (context, state) => Text(
               'next:${(state.extra as ImportedClip?)?.name}',
               key: const Key('next_step_screen'),

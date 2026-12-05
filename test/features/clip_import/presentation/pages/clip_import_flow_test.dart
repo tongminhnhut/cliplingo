@@ -1,6 +1,6 @@
 // Full-stack flow test for AC12/AC13: mocked repository -> real
 // ClipImportCubit -> real ClipImportView -> real GoRouter -> real
-// ComingSoonPage.
+// TranscriptPage (with a stub TranscriptCubit factory in get_it).
 //
 // `ClipPreviewPlayer` has no injection point reachable from `ClipImportView`
 // / `ClipImportPage` (see handoff.md gap noted by test-engineer), so this
@@ -13,8 +13,10 @@
 // production. No MethodChannel, timer, or real clock is touched: `play()`
 // is never tapped in this test, so the controller's internal polling
 // `Timer` is never created.
+import 'package:cliplingo/app/app_routes.dart';
+import 'package:cliplingo/app/di.dart';
+import 'package:cliplingo/core/cancellation/cancellation_signal.dart';
 import 'package:cliplingo/core/error/result.dart';
-import 'package:cliplingo/core/widgets/coming_soon_page.dart';
 import 'package:cliplingo/core/widgets/empty_view.dart';
 import 'package:cliplingo/features/clip_import/domain/entities/imported_clip.dart';
 import 'package:cliplingo/features/clip_import/presentation/cubit/clip_import_cubit.dart';
@@ -22,6 +24,10 @@ import 'package:cliplingo/features/clip_import/presentation/pages/clip_import_pa
 import 'package:cliplingo/features/clip_import/presentation/widgets/clip_import_actions.dart';
 import 'package:cliplingo/features/clip_import/presentation/widgets/clip_playback_controls.dart';
 import 'package:cliplingo/features/clip_import/presentation/widgets/clip_preview_player.dart';
+import 'package:cliplingo/features/transcription/domain/entities/transcript.dart';
+import 'package:cliplingo/features/transcription/domain/repositories/transcription_repository.dart';
+import 'package:cliplingo/features/transcription/presentation/cubit/transcript_cubit.dart';
+import 'package:cliplingo/features/transcription/presentation/pages/transcript_page.dart';
 import 'package:cliplingo/l10n/gen/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -87,6 +93,15 @@ class _FakeVideoPlayerPlatform extends VideoPlayerPlatform {
   Widget buildViewWithOptions(VideoViewOptions options) => const SizedBox();
 }
 
+/// Stub so the real [TranscriptPage] can build without network access.
+class _StubTranscriptionRepository implements TranscriptionRepository {
+  @override
+  Future<Result<Transcript>> transcribe(
+    String clipPath, {
+    CancellationSignal? cancellation,
+  }) async => const Ok(Transcript(text: ''));
+}
+
 void main() {
   const clipA = ImportedClip(
     path: '/cache/a.mp4',
@@ -107,11 +122,18 @@ void main() {
     VideoPlayerPlatform.instance = _FakeVideoPlayerPlatform(
       withinLimitDuration,
     );
+    getIt.registerFactoryParam<TranscriptCubit, String?, void>(
+      (clipPath, _) => TranscriptCubit(
+        repository: _StubTranscriptionRepository(),
+        clipPath: clipPath,
+      ),
+    );
   });
 
   tearDown(() async {
     VideoPlayerPlatform.instance = originalPlatform;
     await cubit.close();
+    await getIt.reset();
   });
 
   GoRouter buildRouter() => GoRouter(
@@ -125,9 +147,9 @@ void main() {
         ),
       ),
       GoRoute(
-        path: '/clip/next',
+        path: AppRoutes.clipTranscript,
         builder: (context, state) =>
-            ComingSoonPage(clip: state.extra as ImportedClip?),
+            TranscriptPage(clipPath: (state.extra as ImportedClip?)?.path),
       ),
     ],
   );
@@ -142,7 +164,7 @@ void main() {
       );
 
   testWidgets(
-    'pick -> selected -> confirm -> ComingSoonPage -> back -> same clip '
+    'pick -> selected -> confirm -> TranscriptPage -> back -> same clip '
     '(AC12, AC13)',
     (tester) async {
       when(
@@ -190,13 +212,11 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.byType(ComingSoonPage), findsOneWidget);
-      final clipNameOnComingSoon = find.descendant(
-        of: find.byType(ComingSoonPage),
-        matching: find.byKey(const Key('coming_soon_clip_name')),
+      expect(find.byType(TranscriptPage), findsOneWidget);
+      expect(
+        tester.widget<TranscriptPage>(find.byType(TranscriptPage)).clipPath,
+        clipA.path,
       );
-      expect(clipNameOnComingSoon, findsOneWidget);
-      expect(tester.widget<Text>(clipNameOnComingSoon).data, clipA.name);
 
       // AC13: going back shows the Import screen with the same clip still
       // selected, and confirming again navigates again.
@@ -204,7 +224,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.byType(ComingSoonPage), findsNothing);
+      expect(find.byType(TranscriptPage), findsNothing);
       expect(find.byType(ClipPreviewPlayer), findsOneWidget);
       expect(cubit.state.status, ClipImportStatus.selected);
       expect(cubit.state.clip, clipA);
@@ -213,13 +233,10 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.byType(ComingSoonPage), findsOneWidget);
+      expect(find.byType(TranscriptPage), findsOneWidget);
       expect(
-        find.descendant(
-          of: find.byType(ComingSoonPage),
-          matching: find.byKey(const Key('coming_soon_clip_name')),
-        ),
-        findsOneWidget,
+        tester.widget<TranscriptPage>(find.byType(TranscriptPage)).clipPath,
+        clipA.path,
       );
     },
   );
@@ -278,7 +295,7 @@ void main() {
             'Expected ClipPreviewPlayerState.pause() to call the platform '
             'pause() before navigating to the next-step screen on confirm.',
       );
-      expect(find.byType(ComingSoonPage), findsOneWidget);
+      expect(find.byType(TranscriptPage), findsOneWidget);
     },
   );
 

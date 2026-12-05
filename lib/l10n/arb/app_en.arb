@@ -66,13 +66,17 @@
       }
     }
   },
-  "comingSoonTitle": "Coming soon",
-  "@comingSoonTitle": {
-    "description": "App bar title of the placeholder next-step screen."
+  "transcriptTitle": "Transcript",
+  "@transcriptTitle": {
+    "description": "App bar title of the Transcript screen."
   },
-  "comingSoonMessage": "The next step for this clip is on its way.",
-  "@comingSoonMessage": {
-    "description": "Body text of the placeholder next-step screen."
+  "transcriptLoadingMessage": "Transcribing…",
+  "@transcriptLoadingMessage": {
+    "description": "Shown with a spinner while the transcription request is in flight."
+  },
+  "transcriptEmptyMessage": "No speech found in this clip.",
+  "@transcriptEmptyMessage": {
+    "description": "Shown when the API returns an empty or whitespace-only transcript."
   },
   "actionTryAgain": "Try again",
   "@actionTryAgain": {
@@ -97,6 +101,18 @@
   "errorClipExceedsLimit": "This clip is too long or too large. Clips can be up to 3 minutes and 200 MB.",
   "@errorClipExceedsLimit": {
     "description": "Shown when the clip is over the duration or size limit."
+  },
+  "errorClipNotFound": "We can't find this clip anymore. Go back and choose it again.",
+  "@errorClipNotFound": {
+    "description": "Shown when no clip path was given or the clip file no longer exists."
+  },
+  "errorClipTooLargeToTranscribe": "This clip is too large to transcribe. Clips can be up to 25 MB.",
+  "@errorClipTooLargeToTranscribe": {
+    "description": "Shown when the clip is over the transcription provider's 25 MB upload limit."
+  },
+  "errorTranscriptionUnsupportedFormat": "This format can't be transcribed. Use an MP4 clip.",
+  "@errorTranscriptionUnsupportedFormat": {
+    "description": "Shown when the transcription provider cannot accept the clip's file type (only MP4 is supported)."
   },
   "errorGeneric": "Something went wrong. Please try again.",
   "@errorGeneric": {

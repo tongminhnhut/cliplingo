@@ -8,11 +8,11 @@ abstract final class AppRoutes {
   /// Import clip screen (start screen).
   static const importClip = '/';
 
-  /// Step after a clip is confirmed. `extra` is the `ImportedClip`.
-  /// Placeholder until TASK-002.
-  static const clipNext = '/clip/next';
+  /// Transcript screen, shown after a clip is confirmed. `extra` is the
+  /// confirmed `ImportedClip` (a plain `String` path is also accepted).
+  static const clipTranscript = '/clip/transcript';
 
-  /// [clipNext] relative to its parent route ([importClip]), as `GoRoute`
-  /// sub-routes require.
-  static const clipNextSegment = 'clip/next';
+  /// [clipTranscript] relative to its parent route ([importClip]), as
+  /// `GoRoute` sub-routes require.
+  static const clipTranscriptSegment = 'clip/transcript';
 }

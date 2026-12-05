@@ -1,4 +1,7 @@
 {
   "FLAVOR": "dev",
-  "BASE_URL": ""
+  "BASE_URL": "",
+  "OPENAI_BASE_URL": "https://api.openai.com/v1",
+  "OPENAI_API_KEY": "",
+  "TRANSCRIPTION_MODEL": "gpt-4o-transcribe"
 }
