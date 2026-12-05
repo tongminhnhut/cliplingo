@@ -81,9 +81,11 @@ class TranscriptionRepositoryImpl implements TranscriptionRepository {
         final tempRoot = await _tempDirProvider();
         final parent = Directory(p.join(tempRoot.path, 'transcription_audio'));
         await parent.create(recursive: true);
-        workingDirectory = await Directory(
-          p.join(parent.path, 'job-'),
-        ).createTemp();
+        // `Directory.createTemp([prefix])` creates the new directory inside
+        // `this`, so the receiver must be the existing parent, not a path
+        // that already includes the "job-" prefix (that path does not
+        // exist yet and createTemp does not create intermediate dirs).
+        workingDirectory = await parent.createTemp('job-');
         if (cancellation?.isCancelled ?? false) {
           return const Err(UnknownFailure());
         }

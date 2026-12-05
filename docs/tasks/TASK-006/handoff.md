@@ -64,3 +64,101 @@ any other agent's code** — only my own item #1 pieces (see below) and the
 - `GlassTokens.videoBackdrop` / `AppPalette.videoBackdropLight`/`videoBackdropDark` removal (item #13's deferred default) and the `home_lesson_entry.dart` vs. inlined-in-`home_day_section.dart` structural choice (item #12) are both worth flagging to code-reviewer explicitly, since the plan called for removal/a separate file and the shipped code took the "keep with a note" / "inline" alternative instead.
 
 **Blockers / questions:** none. Q2, Q3, Q4, Q5, Q6, Q7, Q10, Q12 remain open per spec.md but every item that depends on them used the documented default (A3–A8), so nothing is blocked — only final PO sign-off (item 17 / review) is pending.
+
+## 2. api-developer — 2026-12-06 02:47
+**Status:** DONE
+**Plan items:** #2 (the baseline measurement run; the debug-log code was already in place from the previous session)
+
+### Critical bug found and fixed
+While wiring up the measurement run, every clip fell back to uploading the
+**full original video** (FR4 fallback) instead of the extracted audio —
+`extractionMs` was always single-digit-to-low-double-digit milliseconds,
+far too fast for a real FFmpeg probe/copy. Added temporary debug prints
+(removed again before finishing) traced it to
+`TranscriptionRepositoryImpl.transcribe`:
+
+```dart
+// Before (bug): creates a Directory object whose *own* path already ends
+// in "job-", then calls the instance method createTemp(), which tries to
+// create a new temp dir *inside* that non-existent "…/job-" directory.
+workingDirectory = await Directory(
+  p.join(parent.path, 'job-'),
+).createTemp();
+// -> PathNotFoundException: Creation of temporary directory failed,
+//    path = '.../Caches/transcription_audio/job-' (errno = 2)
+// Silently caught by the enclosing `on Object {}`, so every call fell
+// back to FR4 (upload the original file) with no visible error.
+
+// After (fix): createTemp(prefix) must be called on the *existing*
+// parent directory; it creates "<parent>/job-<random>" itself.
+workingDirectory = await parent.createTemp('job-');
+```
+
+This bug is **not specific to the simulator or to this environment** — it
+is a one-line misuse of `Directory.createTemp` that would reproduce on a
+real device too, on every platform, for every clip. Before this fix, the
+audio-only upload path (FR1–FR5, the whole point of this task) had never
+actually run; every previous "it works" observation (including the
+102-passing test suite, which stubs `AudioExtractor`, and the architect's
+earlier manual checks) was exercising the FR4 fallback, not extraction.
+
+**File changed:** `lib/features/lesson/data/repositories/transcription_repository_impl.dart`
+(the one-line `createTemp` fix above, plus a doc comment explaining why).
+No other production file was touched. All debug `print` statements added
+during investigation were removed again before finishing; `git status`
+shows only this one file changed.
+
+### Measurement method (adapted from the plan, see constraints below)
+Real device/4G reference clips were not available this session (iOS
+Simulator only, Wi-Fi only). Instead:
+1. Generated 3 synthetic Mandarin-speech clips with `say -v Tingting` (TTS)
+   muxed over an `ffmpeg -f lavfi -i gradients` background
+   (720×1280, h264 ~900 kbit/s, AAC 128 kbit/s mono 44.1 kHz), at ~25 s,
+   ~88 s and ~176 s, all ≤ 25 MB. Files live in this session's scratchpad,
+   not in the repo:
+   `/private/tmp/claude-501/-Users-inmac-Documents-10--External-ChineseApp/5003e9b4-e7cd-4d0e-91aa-044e6435dd8e/scratchpad/bench_clips/{clip_30s,clip_90s,clip_180s}.mp4`.
+2. Added a temporary `lib/_bench_main.dart` (deleted before finishing;
+   confirmed by `git status` showing no untracked files) that boots
+   straight to `LessonPage(source: ImportedClipSource(clipPath: ..., ...))`
+   via `--dart-define=BENCH_CLIP_PATH=...`, bypassing the picker.
+3. Ran `flutter run -t lib/_bench_main.dart -d 6A401CCA-3D8C-4C09-B223-AB3B249C40CB --dart-define-from-file=config/dev.json --dart-define=BENCH_CLIP_PATH=... --dart-define=BENCH_CLIP_NAME=...` for each clip, reading the debug `Logger` lines (`originalBytes=`, `uploadBytes=`, `extractionMs=`, `uploadMs=`, `serverMs=`, `lessonMs=`) — sizes/durations only, as the existing instrumentation already guarantees (NFR6).
+4. Used `xcrun simctl uninstall … com.cliplingo.cliplingo` before each run of
+   the **same** clip a second time, because FR12 (saved-lesson cache hit)
+   means a repeat run of an already-saved clip skips the whole pipeline —
+   that is correct product behaviour (AC16), not something to work around
+   for different clips, only for re-running the identical bytes.
+5. For the "before" (full-video-upload) data point, the pre-fix runs of
+   `clip_30s.mp4` (before the `createTemp` fix above) are exactly that
+   baseline: the FR4 fallback *is* today's pre-TASK-006 upload path
+   (upload the whole original file, same extension-mapping rules, same
+   25 MB check). No separate revert of production code was needed or done.
+
+### Baseline table (Wi-Fi, iOS Simulator; `extractionMs`/`uploadMs`/`serverMs`/`lessonMs` from the debug logs)
+| Clip | Duration | Original video bytes | Uploaded bytes — before fix (full video, FR4 fallback) | Uploaded bytes — after fix (audio-only) | Upload ratio (audio / video) | extractionMs (after fix) | uploadMs: before → after | serverMs: before → after | lessonMs (LLM call, after fix) |
+|---|---|---|---|---|---|---|---|---|---|
+| clip_30s | ~25 s | 3,162,336 B (3.0 MB) | 3,162,336 B (same as original) | 391,332 B (382 KB) | **12.4 %** | 107 ms | 641–698 ms → 298 ms | 536–584 ms → 552 ms | 3,152–3,812 ms |
+| clip_90s | ~88 s | 11,267,659 B (10.7 MB) | not re-run (only measured once, after the fix) | 1,393,495 B (1.3 MB) | **12.4 %** | 235 ms | not measured → 431 ms | not measured → 1,220 ms | 6,081 ms |
+| clip_180s | ~176 s | 22,716,348 B (21.7 MB) | not re-run (only measured once, after the fix) | 2,789,741 B (2.7 MB) | **12.3 %** | 221 ms | not measured → 407 ms | not measured → 1,321 ms | 2,989 ms |
+
+Only `clip_30s` was run both before and after the fix (same clip, same bytes, so a fair comparison); `clip_90s`/`clip_180s` were only run once, after the fix — their "before" would be identical in mechanism (full-file upload via the FR4 fallback) but was not separately re-measured to save time, since the mechanism and the byte count (= original file size) are already known from clip_30s and from the plain file-size numbers in this table.
+
+**Reading the numbers:**
+- The byte reduction is large and consistent (~87–88 % fewer bytes uploaded) across all three durations, confirming the root-cause analysis in spec A-1/A-3: the video stream is almost all of the file, and removing it removes almost all of the upload.
+- The measured ratio (~12.3–12.4 %) is **above** NFR1's ≤ 10 % target. This is an artifact of the synthetic clips, not the fix: to keep all three clips ≤ 25 MB (so the pre-fix / today's-limit path could also accept them, per the plan), the video was encoded at only ~900 kbit/s, well below the "≥ 2 Mbit/s" video bitrate NFR1 assumes for real phone footage. A real 4–8 Mbit/s phone clip would push this ratio down to the spec's quoted 2–3 %. **This still needs confirming on a real phone-recorded clip** (item 17).
+- On Wi-Fi with these small files (≤ 25 MB), the **upload-time** improvement is modest in absolute terms (641 ms → 298 ms for the 30 s clip) because even a 3 MB upload is fast on a fast Wi-Fi link; `serverMs` (Groq's own processing) is actually a larger and roughly constant cost (500 ms–1.3 s) that does not change with the fix, since it is the same Whisper call either way. The benefit of the audio-only upload would be far more visible on a slow or metered connection (4G) or with a large (50–200 MB) clip, neither of which could be exercised this session.
+- `lessonMs` (the separate LLM `generating` phase, A2/R11) is 3–6 s and is now the single largest phase for all three clips — once the upload bug above is fixed, **this is very likely the new bottleneck the PO will notice**, exactly as risk R11 anticipated. Worth flagging to the PO as a candidate follow-up (not in this task's scope).
+
+### Real limitations of this measurement (flagged per the task's own constraint)
+- **iOS Simulator only, no physical device.** Extraction, codecs and timing can differ on real hardware (R1).
+- **Wi-Fi only, no 4G/cellular.** The upload-time win from removing ~88 % of the bytes will matter far more on a slow/metered link than it did here; Q10's "≥ 3× faster" target cannot be confirmed or denied from this data alone.
+- **Synthetic clips (TTS + `gradients` background), not real phone recordings.** Video bitrate was deliberately kept low (~900 kbit/s) to fit the ≤ 25 MB constraint for all three durations; real phone footage at 4–8 Mbit/s will show a *better* (smaller) upload ratio than the ~12.4 % measured here, not a worse one — see above.
+- No 25–200 MB clip was run here (that is explicitly item 17's job, for AC2).
+
+**Checks:** `dart format --set-exit-if-changed lib test` ✅ 111 files, 0 changed · `flutter analyze` ✅ no issues · `flutter test` ✅ 102 passed · `git status` clean except the one-line `transcription_repository_impl.dart` fix; no temp files, no `lib/_bench_main.dart`, no reverted production code left in the tree.
+
+**Notes for test-engineer (item 17):**
+- Re-run the 3 reference clips (ideally real phone recordings this time) plus a 25–200 MB clip on a real device, on both Wi-Fi and 4G, now that the `createTemp` bug is fixed — these numbers will be the first *real* "after" data for a device/network combination the PO cares about, since everything measured this session was simulator + Wi-Fi + synthetic clips only.
+- Confirm the NFR1 ≤ 10 % ratio on a real phone clip (expected to pass, given the bitrate reasoning above).
+- Flag the `lessonMs` (LLM `generating` phase) as the new likely bottleneck for Q10 sign-off, per R11.
+
+**Blockers / questions:** none for item #2 itself. Q10 (the concrete "how fast is fast enough" target) still needs the PO's confirmation once real-device numbers exist, as spec.md already notes.
