@@ -97,6 +97,14 @@ final class UnsupportedTranscriptionFormatFailure extends Failure {
   const UnsupportedTranscriptionFormatFailure();
 }
 
+// ---- Lesson ----
+
+/// The AI response was unusable: truncated, not JSON, wrong shape, no
+/// aligned segment, or Groq 400 `json_validate_failed`.
+final class LessonGenerationFailure extends Failure {
+  const LessonGenerationFailure();
+}
+
 // ---- Fallback ----
 
 final class UnknownFailure extends Failure {

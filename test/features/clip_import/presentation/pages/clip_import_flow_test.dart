@@ -1,6 +1,6 @@
 // Full-stack flow test for AC12/AC13: mocked repository -> real
 // ClipImportCubit -> real ClipImportView -> real GoRouter -> real
-// TranscriptPage (with a stub TranscriptCubit factory in get_it).
+// LessonPage (with a LessonCubit factory over stub repositories in get_it).
 //
 // `ClipPreviewPlayer` has no injection point reachable from `ClipImportView`
 // / `ClipImportPage` (see handoff.md gap noted by test-engineer), so this
@@ -24,10 +24,12 @@ import 'package:cliplingo/features/clip_import/presentation/pages/clip_import_pa
 import 'package:cliplingo/features/clip_import/presentation/widgets/clip_import_actions.dart';
 import 'package:cliplingo/features/clip_import/presentation/widgets/clip_playback_controls.dart';
 import 'package:cliplingo/features/clip_import/presentation/widgets/clip_preview_player.dart';
-import 'package:cliplingo/features/transcription/domain/entities/transcript.dart';
-import 'package:cliplingo/features/transcription/domain/repositories/transcription_repository.dart';
-import 'package:cliplingo/features/transcription/presentation/cubit/transcript_cubit.dart';
-import 'package:cliplingo/features/transcription/presentation/pages/transcript_page.dart';
+import 'package:cliplingo/features/lesson/domain/entities/clip_lesson.dart';
+import 'package:cliplingo/features/lesson/domain/entities/timed_transcript.dart';
+import 'package:cliplingo/features/lesson/domain/repositories/lesson_repository.dart';
+import 'package:cliplingo/features/lesson/domain/repositories/transcription_repository.dart';
+import 'package:cliplingo/features/lesson/presentation/cubit/lesson_cubit.dart';
+import 'package:cliplingo/features/lesson/presentation/pages/lesson_page.dart';
 import 'package:cliplingo/l10n/gen/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -93,13 +95,24 @@ class _FakeVideoPlayerPlatform extends VideoPlayerPlatform {
   Widget buildViewWithOptions(VideoViewOptions options) => const SizedBox();
 }
 
-/// Stub so the real [TranscriptPage] can build without network access.
+/// Stub so the real [LessonPage] can build without network access. An
+/// empty transcript means "no speech": no lesson call is made.
 class _StubTranscriptionRepository implements TranscriptionRepository {
   @override
-  Future<Result<Transcript>> transcribe(
+  Future<Result<TimedTranscript>> transcribe(
     String clipPath, {
     CancellationSignal? cancellation,
-  }) async => const Ok(Transcript(text: ''));
+  }) async => const Ok(TimedTranscript(segments: []));
+}
+
+/// Never reached in this flow (empty transcript); present so the
+/// [LessonCubit] factory can be built.
+class _StubLessonRepository implements LessonRepository {
+  @override
+  Future<Result<ClipLesson>> generateLesson(
+    List<TranscriptSegment> segments, {
+    CancellationSignal? cancellation,
+  }) async => const Ok(ClipLesson(lines: [], vocabulary: []));
 }
 
 void main() {
@@ -122,9 +135,10 @@ void main() {
     VideoPlayerPlatform.instance = _FakeVideoPlayerPlatform(
       withinLimitDuration,
     );
-    getIt.registerFactoryParam<TranscriptCubit, String?, void>(
-      (clipPath, _) => TranscriptCubit(
-        repository: _StubTranscriptionRepository(),
+    getIt.registerFactoryParam<LessonCubit, String?, void>(
+      (clipPath, _) => LessonCubit(
+        transcriptionRepository: _StubTranscriptionRepository(),
+        lessonRepository: _StubLessonRepository(),
         clipPath: clipPath,
       ),
     );
@@ -147,9 +161,9 @@ void main() {
         ),
       ),
       GoRoute(
-        path: AppRoutes.clipTranscript,
+        path: AppRoutes.clipLesson,
         builder: (context, state) =>
-            TranscriptPage(clipPath: (state.extra as ImportedClip?)?.path),
+            LessonPage(clipPath: (state.extra as ImportedClip?)?.path),
       ),
     ],
   );
@@ -164,7 +178,7 @@ void main() {
       );
 
   testWidgets(
-    'pick -> selected -> confirm -> TranscriptPage -> back -> same clip '
+    'pick -> selected -> confirm -> LessonPage -> back -> same clip '
     '(AC12, AC13)',
     (tester) async {
       when(
@@ -212,9 +226,9 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.byType(TranscriptPage), findsOneWidget);
+      expect(find.byType(LessonPage), findsOneWidget);
       expect(
-        tester.widget<TranscriptPage>(find.byType(TranscriptPage)).clipPath,
+        tester.widget<LessonPage>(find.byType(LessonPage)).clipPath,
         clipA.path,
       );
 
@@ -224,7 +238,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.byType(TranscriptPage), findsNothing);
+      expect(find.byType(LessonPage), findsNothing);
       expect(find.byType(ClipPreviewPlayer), findsOneWidget);
       expect(cubit.state.status, ClipImportStatus.selected);
       expect(cubit.state.clip, clipA);
@@ -233,9 +247,9 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.byType(TranscriptPage), findsOneWidget);
+      expect(find.byType(LessonPage), findsOneWidget);
       expect(
-        tester.widget<TranscriptPage>(find.byType(TranscriptPage)).clipPath,
+        tester.widget<LessonPage>(find.byType(LessonPage)).clipPath,
         clipA.path,
       );
     },
@@ -295,7 +309,7 @@ void main() {
             'Expected ClipPreviewPlayerState.pause() to call the platform '
             'pause() before navigating to the next-step screen on confirm.',
       );
-      expect(find.byType(TranscriptPage), findsOneWidget);
+      expect(find.byType(LessonPage), findsOneWidget);
     },
   );
 

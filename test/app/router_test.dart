@@ -5,7 +5,7 @@ import 'package:cliplingo/app/router.dart';
 import 'package:cliplingo/core/config/app_config.dart';
 import 'package:cliplingo/features/clip_import/domain/entities/imported_clip.dart';
 import 'package:cliplingo/features/clip_import/presentation/pages/clip_import_page.dart';
-import 'package:cliplingo/features/transcription/presentation/pages/transcript_page.dart';
+import 'package:cliplingo/features/lesson/presentation/pages/lesson_page.dart';
 import 'package:cliplingo/l10n/gen/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,10 +32,10 @@ void main() {
     await pumpRouter(tester, router);
 
     expect(find.byType(ClipImportPage), findsOneWidget);
-    expect(find.byType(TranscriptPage), findsNothing);
+    expect(find.byType(LessonPage), findsNothing);
   });
 
-  testWidgets('"/clip/transcript" renders TranscriptPage with the extra clip', (
+  testWidgets('"/clip/lesson" renders LessonPage with the extra clip', (
     tester,
   ) async {
     const clip = ImportedClip(
@@ -47,30 +47,47 @@ void main() {
     final router = createAppRouter();
     await pumpRouter(tester, router);
 
-    unawaited(router.push(AppRoutes.clipTranscript, extra: clip));
+    unawaited(router.push(AppRoutes.clipLesson, extra: clip));
     await tester.pump();
     await tester.pump();
 
-    expect(find.byType(TranscriptPage), findsOneWidget);
+    expect(find.byType(LessonPage), findsOneWidget);
     expect(
-      tester.widget<TranscriptPage>(find.byType(TranscriptPage)).clipPath,
+      tester.widget<LessonPage>(find.byType(LessonPage)).clipPath,
       clip.path,
     );
   });
 
+  testWidgets('"/clip/lesson" renders LessonPage with a String path extra', (
+    tester,
+  ) async {
+    final router = createAppRouter();
+    await pumpRouter(tester, router);
+
+    unawaited(router.push(AppRoutes.clipLesson, extra: '/cache/b.mov'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(LessonPage), findsOneWidget);
+    expect(
+      tester.widget<LessonPage>(find.byType(LessonPage)).clipPath,
+      '/cache/b.mov',
+    );
+  });
+
   testWidgets(
-    '"/clip/transcript" renders TranscriptPage with a null clip path when '
+    '"/clip/lesson" renders LessonPage with a null clip path when '
     'there is no '
     'extra (e.g. deep link / state restoration)',
     (tester) async {
       final router = createAppRouter(
-        initialLocation: AppRoutes.clipTranscript,
+        initialLocation: AppRoutes.clipLesson,
       );
       await pumpRouter(tester, router);
 
-      expect(find.byType(TranscriptPage), findsOneWidget);
+      expect(find.byType(LessonPage), findsOneWidget);
       expect(
-        tester.widget<TranscriptPage>(find.byType(TranscriptPage)).clipPath,
+        tester.widget<LessonPage>(find.byType(LessonPage)).clipPath,
         isNull,
       );
     },
