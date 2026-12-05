@@ -201,3 +201,39 @@ class _HomeEmptyBody extends StatelessWidget {
 
 ## Verdict: REQUEST CHANGES
 B1, M1, m1 and m2 are correctly fixed, and nothing regressed. One MAJOR is still open. **M2-r2:** the Home empty-state padding reads `MediaQuery` from outside the `Scaffold` body, so it still sits under the pinned bar in landscape at text scale 2.0 (AC7). The fix is a few lines (extract `_HomeEmptyBody`). With that fixed, this becomes APPROVE WITH COMMENTS. m6-r2 is the pr-creator's job at commit/PR time.
+
+---
+
+# Review — feature/TASK-005-ui-redesign (round 3, final)
+Round: 3
+
+**Scope:** 3 commits on `main`: `06db506 chore: install flutter-claude-kit tooling`, `e99e0c5 feat(ui): liquid-glass design system, 16:9 video frame, seek controls, Home screen [TASK-005]`, `d71ca21 fix(ui): read MediaQuery from inside Scaffold body for Home empty-state padding [TASK-005]`. Total vs `main`: 79 files, +5190/−309. This round reviews `d71ca21` (`home_page.dart`, +28/−14) and the commit split. The working tree is clean. Base: `main`
+**Checks:** format ✅ (96 files, 0 changed) · analyze ✅ (no issues) · tests ✅ (102 passed, 0 failed) · AC1 grep ✅ empty · Flutter 3.41.4
+**Acceptance criteria (changed since round 2):** AC7 ✅ · NFR4 ✅. All other ACs are unchanged from round 2 (✅). AC4/AC25 device checks are still pending in plan item 12 (manual, test-engineer).
+
+## Round-2 fix verification
+| ID | Status | Notes |
+|---|---|---|
+| M2-r2 | ✅ fixed | The empty branch is now `const _HomeEmptyBody()`, a private `StatelessWidget` placed under `Scaffold.body → SafeArea(bottom: false)`. Its `build` context is inside the body subtree, so `MediaQuery.paddingOf(context).bottom` sees the `extendBody` value (`max(systemInset, bar height)`). `SafeArea(bottom: false)` calls `removePadding(removeBottom: false)`, so it keeps that bottom value. `_HomeDayList` relies on the same path. The padding wraps the scroll-safe `EmptyView`, so the content is centered in the area above the bar and scrolls if it does not fit. Handoff #10 measured this at text scale 2.0: portrait message bottom 662 < bar top 772, landscape 336 < 340. That matches what the code should do. The misleading "matching `_HomeDayList`" comment is gone. The new doc comment explains why the widget must stay inside the body, so this regression is unlikely to come back. `HomeView`'s public API and keys are unchanged. |
+| m6-r2 | ✅ resolved | `git log main.. -- .claude .gitignore README_CLAUDE_CODE.md scripts/ai-pipeline.sh` returns only `06db506` (the `chore:` commit). `git show --stat` for `e99e0c5` and `d71ca21` lists no `.claude/` path and none of those three files. The feature commit now has a `feat(ui):` title that describes the redesign, and the fix commit is a separate `fix(ui):`. |
+| m3, m4, m5 | open (deferred) | These are deferred to TASK-006 on purpose, as in round 2. They are MINOR and do not block merge. |
+
+## Findings
+No new BLOCKER, MAJOR or MINOR findings. The round-3 diff is limited to `home_page.dart` and task docs, and I found nothing that regressed.
+
+### ⚪ NIT — No automated guard for the M2-r2 layout
+**Where:** `test/` (no Home test)
+The ui-developer checked the fix with a throwaway test and then deleted it, following the no-new-tests instruction (Q6). A permanent `HomeView(days: const [])` test with text scale 2.0 in portrait and landscape that asserts "message bottom ≤ bar top" would catch this specific bug (it happened twice). Add it in TASK-006 when `HomeCubit` tests are written.
+
+## Open items carried to merge (non-blocking)
+- MINOR m3 (double push of `/clip`), m4 (DST in `formatDayHeader`), m5 (Lesson video area not shrinking): ticket them or fold them into TASK-006.
+- NITs from rounds 1–2 (ClipRRect on every tile, shadow through glass, seek-button Semantics double label, file length, nested scroll in Lesson no-speech state, missing pure-function tests).
+- Plan item 12 (manual device matrix, including blur performance in profile mode) is still TODO. Do it before release. It does not block code merge.
+
+## Good things
+- The fix is minimal and targeted: one extracted widget, no API change, and it follows the "widgets over helpers" rule.
+- The doc comment records *why* the read must happen inside the body. It cites the `Scaffold` behavior and the review ID, which protects against the same mistake a third time.
+- The history is now clean: tooling in `chore:`, the feature in `feat(ui):`, the review fix in `fix(ui):`. Each can be reverted on its own.
+
+## Verdict: APPROVE WITH COMMENTS
+All BLOCKER and MAJOR findings from rounds 1–2 (B1, M1, M2/M2-r2) are fixed, and m1, m2 and m6 are resolved. Format, analyze and the 102 tests pass. The remaining deferred MINORs (m3–m5) and the manual verification item 12 are tracked and do not block merge.

@@ -26,6 +26,7 @@ ClipLingo starts as an empty `flutter create --empty` scaffold. Several agents (
 - A new `Failure` breaks compilation until it has a localized message. This is intended.
 - Fresh clones must run `flutter pub get` (which runs gen-l10n) before `flutter analyze`.
 - `very_good_analysis` is strict. Each new lint suppression needs a reason in `analysis_options.yaml` or at the call site.
+- Build JDK (added in TASK-005): Gradle 8.14 supports Java 17-21 only, so `android/gradle.properties` pins `org.gradle.java.home` to a JDK 17 at the project level (not via `flutter config --jdk-dir`). The path is machine-specific; on another machine, change it to a local JDK 17-21 or remove the line.
 
 ## Alternatives considered
 - **Bloc with events everywhere:** more boilerplate. Cubits are enough unless a flow needs event transformers.

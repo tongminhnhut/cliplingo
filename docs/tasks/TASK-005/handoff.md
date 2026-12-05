@@ -300,3 +300,24 @@ class DoubleTapSeekLayer extends StatefulWidget {
 **Checks:** `dart format --set-exit-if-changed lib test` ✅ 96 files, 0 changed · `flutter analyze` ✅ no issues · `flutter test` ✅ 102 passed, 0 failed (full existing suite, unchanged)
 **Notes for next agent:** m6-r2 (kit files in `.gitignore`/`README_CLAUDE_CODE.md`/`scripts/ai-pipeline.sh` still mixed into the TASK-005 commit, and commit retitling) remains the **pr-creator/orchestrator**'s job, not touched here. m3/m4/m5 remain deferred to TASK-006 as before.
 **Blockers / questions:** none
+
+## 11. code-reviewer — 2026-12-05 (review round 3, final)
+**Status:** DONE (verdict: APPROVE WITH COMMENTS)
+**Plan items:** review (no plan row)
+**Files changed:**
+- docs/tasks/TASK-005/review.md (round 3 appended, `Round: 3`)
+**Checks:** `dart format --set-exit-if-changed lib test` ✅ · `flutter analyze` ✅ no issues · `flutter test` ✅ 102 passed · AC1 grep ✅
+**Round-2 fixes:** M2-r2 ✅ (`_HomeEmptyBody` reads `MediaQuery` inside the `Scaffold` body; AC7/NFR4 now pass) · m6-r2 ✅ (`.claude/**`, `.gitignore`, `README_CLAUDE_CODE.md`, `scripts/ai-pipeline.sh` appear only in `06db506 chore:`; feature commit retitled `feat(ui):`)
+**BLOCKER / MAJOR (owner):** none
+**Notes for pr-creator:** m3/m4/m5 are deferred MINORs for TASK-006. Plan item 12 (manual device matrix, test-engineer) is still TODO. Mention both in the PR description. Optional NIT: add a Home empty-state text-scale-2.0 layout test in TASK-006.
+**Blockers / questions:** none
+
+## 12. architect — 2026-12-05 (environment fix: Gradle JDK for build check)
+**Status:** DONE
+**Plan items:** none (environment fix for Stage 6 build step; no TASK-005 code touched)
+**Files changed:**
+- android/gradle.properties: added `org.gradle.java.home=/Users/inmac/Library/Java/JavaVirtualMachines/jbr-17.0.11/Contents/Home` with a comment that the path is machine-specific. Gradle 8.14 supports Java 17-21, and this machine's default JDK is Java 25 (the env gap first noted in TASK-001). The pin is project-local; no `flutter config --jdk-dir` or global changes.
+- docs/adr/0001-flutter-architecture.md: one Consequences bullet that records the pin and says to adjust or remove it on other machines.
+**Checks:** `flutter build apk --debug --dart-define-from-file=config/dev.json` ✅ built `build/app/outputs/flutter-apk/app-debug.apk` (46.8s). The remaining "restricted method System::load" warnings come from the Gradle client launcher running on Java 25. They are harmless because the daemon builds on the pinned JDK 17.
+**Notes for pr-creator:** the environment fix can go in its own `chore(android): pin Gradle JDK to 17` commit, separate from the `feat(ui)` commit.
+**Blockers / questions:** none
