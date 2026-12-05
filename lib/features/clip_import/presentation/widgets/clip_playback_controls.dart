@@ -31,65 +31,68 @@ class ClipPlaybackControls extends StatelessWidget {
     final scheme = theme.colorScheme;
     final isPlaying = value.isPlaying;
     final label = isPlaying ? l10n.clipImportPause : l10n.clipImportPlay;
-    return GlassSurface(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Spacing.s8,
-        vertical: Spacing.s4,
-      ),
-      child: Column(
-        children: [
-          VideoProgressIndicator(
-            controller,
-            allowScrubbing: true,
-            colors: VideoProgressColors(
-              playedColor: scheme.primary,
-              bufferedColor: scheme.primary.withValues(alpha: 0.35),
-              backgroundColor: scheme.outlineVariant,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.s12),
+      child: GlassSurface(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Spacing.s8,
+          vertical: Spacing.s4,
+        ),
+        child: Column(
+          children: [
+            VideoProgressIndicator(
+              controller,
+              allowScrubbing: true,
+              colors: VideoProgressColors(
+                playedColor: scheme.primary,
+                bufferedColor: scheme.primary.withValues(alpha: 0.35),
+                backgroundColor: scheme.outlineVariant,
+              ),
+              // `VideoScrubber` sizes its tap/drag area from this padding, so
+              // this keeps the scrub bar's hit area >= Spacing.minTapTarget
+              // (NFR5) while the visual bar itself stays thin.
+              padding: const EdgeInsets.symmetric(vertical: Spacing.s24),
             ),
-            // `VideoScrubber` sizes its tap/drag area from this padding, so
-            // this keeps the scrub bar's hit area >= Spacing.minTapTarget
-            // (NFR5) while the visual bar itself stays thin.
-            padding: const EdgeInsets.symmetric(vertical: Spacing.s24),
-          ),
-          const SizedBox(height: Spacing.s4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SeekButtons.back(
-                label: l10n.videoSeekBack,
-                onPressed: () => unawaited(
-                  seekBy(controller, -kSeekStep),
-                ),
-              ),
-              Semantics(
-                button: true,
-                label: label,
-                child: IconButton(
-                  key: playPauseButtonKey,
-                  tooltip: label,
-                  iconSize: Spacing.s32,
-                  icon: Icon(
-                    isPlaying
-                        ? Icons.pause_circle_filled
-                        : Icons.play_circle_filled,
+            const SizedBox(height: Spacing.s4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SeekButtons.back(
+                  label: l10n.videoSeekBack,
+                  onPressed: () => unawaited(
+                    seekBy(controller, -kSeekStep),
                   ),
-                  onPressed: isPlaying ? controller.pause : controller.play,
                 ),
-              ),
-              SeekButtons.forward(
-                label: l10n.videoSeekForward,
-                onPressed: () => unawaited(seekBy(controller, kSeekStep)),
-              ),
-              const SizedBox(width: Spacing.s8),
-              Text(
-                l10n.clipImportPlaybackPosition(
-                  formatClipDuration(value.position),
-                  formatClipDuration(value.duration),
+                Semantics(
+                  button: true,
+                  label: label,
+                  child: IconButton(
+                    key: playPauseButtonKey,
+                    tooltip: label,
+                    iconSize: Spacing.s32,
+                    icon: Icon(
+                      isPlaying
+                          ? Icons.pause_circle_filled
+                          : Icons.play_circle_filled,
+                    ),
+                    onPressed: isPlaying ? controller.pause : controller.play,
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+                SeekButtons.forward(
+                  label: l10n.videoSeekForward,
+                  onPressed: () => unawaited(seekBy(controller, kSeekStep)),
+                ),
+                const SizedBox(width: Spacing.s8),
+                Text(
+                  l10n.clipImportPlaybackPosition(
+                    formatClipDuration(value.position),
+                    formatClipDuration(value.duration),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

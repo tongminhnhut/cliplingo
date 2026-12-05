@@ -6,15 +6,18 @@ import 'package:cliplingo/features/home/presentation/pages/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/mocks.dart';
+
 void main() {
   // Smoke test: the app boots end-to-end (DI + router + theme + l10n) and
   // lands on the Home screen (TASK-005 FR4, AC6), using the same
   // `configureDependencies` the real `bootstrap()` calls -- a test override
   // of `AppConfig` only, no network/file-system/clock faking needed since
   // this task has no API calls (NFR8).
-  setUp(
-    () => configureDependencies(const AppConfig(baseUrl: '', flavor: 'test')),
-  );
+  setUp(() async {
+    await configureDependencies(const AppConfig(baseUrl: '', flavor: 'test'));
+    await useEmptyHistory();
+  });
 
   tearDown(getIt.reset);
 

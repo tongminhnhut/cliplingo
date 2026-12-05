@@ -20,7 +20,7 @@
   "errorUnplayableClip": "Không thể phát clip này. Hãy thử clip khác.",
   "errorClipExceedsLimit": "Clip quá dài hoặc quá lớn. Clip tối đa 3 phút và 200 MB.",
   "errorClipNotFound": "Không tìm thấy clip này nữa. Hãy quay lại và chọn lại.",
-  "errorClipTooLargeToTranscribe": "Clip quá lớn để chuyển thành văn bản. Clip tối đa 25 MB.",
+  "errorClipTooLargeToTranscribe": "Tệp tải lên vượt quá giới hạn 25 MB để chuyển thành văn bản.",
   "errorTranscriptionUnsupportedFormat": "Không thể chuyển định dạng này thành văn bản. Hãy dùng clip MP4, MOV, M4V hoặc WebM.",
   "errorGeneric": "Đã có lỗi xảy ra. Vui lòng thử lại.",
   "errorNoConnection": "Không có kết nối internet.",
@@ -44,5 +44,11 @@
   "videoSeekForwardIndicator": "+10s",
   "homeEmptyMessage": "Các từ bạn học từ mỗi clip sẽ hiện ở đây, theo từng ngày.",
   "homeToday": "Hôm nay",
-  "homeYesterday": "Hôm qua"
+  "homeYesterday": "Hôm qua",
+  "lessonPreparingAudio": "Đang chuẩn bị âm thanh…",
+  "lessonUploading": "Đang tải âm thanh lên…",
+  "lessonUploadingProgress": "Đang tải âm thanh lên… {percent}%",
+  "errorSavedLessonNotFound": "Bài học này không còn nữa.",
+  "errorLocalStorage": "Không thể đọc bài học đã lưu.",
+  "homeOpenLesson": "Mở bài học {title}"
 }

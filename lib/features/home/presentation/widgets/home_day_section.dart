@@ -23,9 +23,14 @@ String formatDayHeader(BuildContext context, DateTime day) {
 /// One day's learned words as a `GlassCard`: a header followed by each
 /// word as `word (pinyin): meaning` (FR5, AC8).
 class HomeDaySection extends StatelessWidget {
-  const HomeDaySection({required this.day, super.key});
+  const HomeDaySection({
+    required this.day,
+    required this.onOpenLesson,
+    super.key,
+  });
 
   final LearnedWordsDay day;
+  final ValueChanged<int> onOpenLesson;
 
   @override
   Widget build(BuildContext context) {
@@ -51,11 +56,30 @@ class HomeDaySection extends StatelessWidget {
           const SizedBox(height: Spacing.s8),
           const Divider(height: 1),
           const SizedBox(height: Spacing.s8),
-          for (final word in day.words)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: Spacing.s4),
-              child: HomeWordTile(word: word),
+          for (final lesson in day.lessons) ...[
+            Semantics(
+              button: true,
+              label: context.l10n.homeOpenLesson(lesson.title),
+              excludeSemantics: true,
+              onTap: () => onOpenLesson(lesson.lessonId),
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  lesson.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => onOpenLesson(lesson.lessonId),
+              ),
             ),
+            for (final word in lesson.words)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Spacing.s4),
+                child: HomeWordTile(word: word),
+              ),
+            if (lesson != day.lessons.last) const Divider(),
+          ],
         ],
       ),
     );

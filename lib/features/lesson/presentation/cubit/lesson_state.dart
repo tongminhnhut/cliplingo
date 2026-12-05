@@ -21,9 +21,17 @@ final class LessonState extends Equatable {
     this.vocabulary = const [],
     this.activeIndex,
     this.failure,
+    this.transcriptionStage,
+    this.uploadPercent,
+    this.videoPath,
+    this.savedLessonId,
   });
 
   final LessonStatus status;
+  final TranscriptionStage? transcriptionStage;
+  final int? uploadPercent;
+  final String? videoPath;
+  final int? savedLessonId;
 
   /// Non-empty in [LessonStatus.generating] (hanzi-only),
   /// [LessonStatus.ready] and [LessonStatus.lessonFailure] (hanzi-only).
@@ -46,7 +54,9 @@ final class LessonState extends Equatable {
   /// (spec A9). [LessonStatus.lessonFailure]: true. Otherwise false.
   bool get canRetry => switch (status) {
     LessonStatus.transcriptionFailure =>
-      failure != null && failure is! ClipNotFoundFailure,
+      failure != null &&
+          failure is! ClipNotFoundFailure &&
+          failure is! SavedLessonNotFoundFailure,
     LessonStatus.lessonFailure => true,
     LessonStatus.initial ||
     LessonStatus.transcribing ||
@@ -57,12 +67,24 @@ final class LessonState extends Equatable {
 
   LessonState copyWith({
     LessonStatus? status,
+    TranscriptionStage? transcriptionStage,
+    int? Function()? uploadPercent,
+    int? savedLessonId,
     List<LessonLine>? lines,
     List<VocabEntry>? vocabulary,
     int? Function()? activeIndex,
     Failure? Function()? failure,
   }) {
+    final isTranscribing = (status ?? this.status) == LessonStatus.transcribing;
     return LessonState(
+      transcriptionStage: isTranscribing
+          ? transcriptionStage ?? this.transcriptionStage
+          : null,
+      uploadPercent: isTranscribing
+          ? (uploadPercent != null ? uploadPercent() : this.uploadPercent)
+          : null,
+      videoPath: videoPath,
+      savedLessonId: savedLessonId ?? this.savedLessonId,
       status: status ?? this.status,
       lines: lines ?? this.lines,
       vocabulary: vocabulary ?? this.vocabulary,
@@ -72,5 +94,15 @@ final class LessonState extends Equatable {
   }
 
   @override
-  List<Object?> get props => [status, lines, vocabulary, activeIndex, failure];
+  List<Object?> get props => [
+    status,
+    lines,
+    vocabulary,
+    activeIndex,
+    failure,
+    transcriptionStage,
+    uploadPercent,
+    videoPath,
+    savedLessonId,
+  ];
 }

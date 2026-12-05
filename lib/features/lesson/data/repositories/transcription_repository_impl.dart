@@ -5,12 +5,16 @@ import 'package:cliplingo/core/cancellation/cancellation_signal.dart';
 import 'package:cliplingo/core/error/failure.dart';
 import 'package:cliplingo/core/error/result.dart';
 import 'package:cliplingo/core/network/dio_error_mapper.dart';
+import 'package:cliplingo/features/lesson/data/datasources/audio_extractor.dart';
 import 'package:cliplingo/features/lesson/data/datasources/transcription_api.dart';
 import 'package:cliplingo/features/lesson/data/models/transcription_response_dto.dart';
 import 'package:cliplingo/features/lesson/domain/entities/timed_transcript.dart';
 import 'package:cliplingo/features/lesson/domain/repositories/transcription_repository.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 /// Clip extension (lower-case, no dot) -> extension used for the multipart
 /// upload filename (TASK-004 spec FR13, A4). mov/m4v are ISO-BMFF like mp4
@@ -35,12 +39,18 @@ class TranscriptionRepositoryImpl implements TranscriptionRepository {
     this._api, {
     bool Function(String path)? fileExists,
     int Function(String path)? fileSize,
+    AudioExtractor extractor = const AudioExtractor(),
+    Future<Directory> Function() tempDirProvider = getTemporaryDirectory,
     Logger? logger,
-  }) : _fileExists = fileExists ?? _defaultFileExists,
+  }) : _extractor = extractor,
+       _tempDirProvider = tempDirProvider,
+       _fileExists = fileExists ?? _defaultFileExists,
        _fileSize = fileSize ?? _defaultFileSize,
        _logger = logger ?? Logger();
 
   final TranscriptionApi _api;
+  final AudioExtractor _extractor;
+  final Future<Directory> Function() _tempDirProvider;
   final bool Function(String path) _fileExists;
   final int Function(String path) _fileSize;
   final Logger _logger;
@@ -53,34 +63,121 @@ class TranscriptionRepositoryImpl implements TranscriptionRepository {
   Future<Result<TimedTranscript>> transcribe(
     String clipPath, {
     CancellationSignal? cancellation,
+    void Function(TranscriptionProgress progress)? onProgress,
   }) async {
-    if (!_fileExists(clipPath)) {
-      return const Err(ClipNotFoundFailure());
-    }
-    if (!kTranscriptionUploadExtensions.containsKey(_extensionOf(clipPath))) {
-      return const Err(UnsupportedTranscriptionFormatFailure());
-    }
-    if (_fileSize(clipPath) > kMaxTranscriptionFileBytes) {
-      return const Err(ClipTooLargeFailure());
-    }
-    if (cancellation != null && cancellation.isCancelled) {
-      return const Err(UnknownFailure());
-    }
+    Directory? workingDirectory;
+    try {
+      if (!_fileExists(clipPath)) return const Err(ClipNotFoundFailure());
+      if (cancellation?.isCancelled ?? false) {
+        return const Err(UnknownFailure());
+      }
 
-    final cancelToken = CancelToken();
-    final cancelSubscription = cancellation?.whenCancelled.then(
-      (_) => cancelToken.cancel(),
-    );
-    unawaited(cancelSubscription);
-
-    return _guard(() async {
-      final dto = await _api.transcribe(
-        clipPath,
-        uploadFileName: _uploadFileNameFor(clipPath),
-        cancelToken: cancelToken,
+      onProgress?.call(
+        const TranscriptionProgress(TranscriptionStage.preparingAudio),
       );
-      return dto.toEntity();
-    });
+      final timer = Stopwatch()..start();
+      AudioExtractionResult extraction = const ExtractionFailed();
+      try {
+        final tempRoot = await _tempDirProvider();
+        final parent = Directory(p.join(tempRoot.path, 'transcription_audio'));
+        await parent.create(recursive: true);
+        workingDirectory = await Directory(
+          p.join(parent.path, 'job-'),
+        ).createTemp();
+        if (cancellation?.isCancelled ?? false) {
+          return const Err(UnknownFailure());
+        }
+        extraction = await _extractor.extract(
+          clipPath,
+          workingDirectory,
+          cancellation: cancellation,
+        );
+      } on Object {
+        // A temporary directory or the native plugin can be unavailable.
+      }
+      if (cancellation?.isCancelled ?? false) {
+        return const Err(UnknownFailure());
+      }
+      if (extraction is NoAudioTrack) {
+        return const Ok(TimedTranscript(segments: []));
+      }
+      final String path;
+      final String filename;
+      if (extraction is AudioExtracted) {
+        path = extraction.path;
+        filename = p.setExtension(p.basename(clipPath), p.extension(path));
+      } else {
+        if (!kTranscriptionUploadExtensions.containsKey(
+          _extensionOf(clipPath),
+        )) {
+          return const Err(UnsupportedTranscriptionFormatFailure());
+        }
+        path = clipPath;
+        filename = _uploadFileNameFor(clipPath);
+      }
+      final bytes = _fileSize(path);
+      if (bytes > kMaxTranscriptionFileBytes) {
+        return const Err(ClipTooLargeFailure());
+      }
+      if (kDebugMode) {
+        _logger.d(
+          'originalBytes=${_fileSize(clipPath)} '
+          'uploadBytes=$bytes extractionMs=${timer.elapsedMilliseconds}',
+        );
+      }
+      final cancelToken = CancelToken();
+      unawaited(cancellation?.whenCancelled.then((_) => cancelToken.cancel()));
+      timer.reset();
+      int? uploadMs;
+      onProgress?.call(
+        const TranscriptionProgress(TranscriptionStage.uploading, fraction: 0),
+      );
+      return await _guard(() async {
+        final dto = await _api.transcribe(
+          path,
+          uploadFileName: filename,
+          cancelToken: cancelToken,
+          onSendProgress: (sent, total) {
+            if (total <= 0 || uploadMs != null || cancelToken.isCancelled) {
+              return;
+            }
+            if (sent >= total) {
+              uploadMs = timer.elapsedMilliseconds;
+              onProgress?.call(
+                const TranscriptionProgress(TranscriptionStage.processing),
+              );
+            } else {
+              onProgress?.call(
+                TranscriptionProgress(
+                  TranscriptionStage.uploading,
+                  fraction: sent / total,
+                ),
+              );
+            }
+          },
+        );
+        if (kDebugMode && uploadMs != null) {
+          _logger.d(
+            'uploadMs=$uploadMs '
+            'serverMs=${timer.elapsedMilliseconds - uploadMs!}',
+          );
+        }
+        return dto.toEntity();
+      });
+    } on FileSystemException {
+      return const Err(ClipNotFoundFailure());
+    } on Object catch (error) {
+      _logger.e('Transcription failed: ${error.runtimeType}');
+      return const Err(UnknownFailure());
+    } finally {
+      if (workingDirectory != null) {
+        try {
+          await workingDirectory.delete(recursive: true);
+        } on FileSystemException {
+          _logger.w('Temporary audio cleanup failed');
+        }
+      }
+    }
   }
 
   /// The original basename for `mp4`/`webm` (spec FR13); for `mov`/`m4v`

@@ -100,42 +100,47 @@ class _LessonPlaybackControls extends StatelessWidget {
     final l10n = context.l10n;
     final isPlaying = value.isPlaying;
     final label = isPlaying ? l10n.lessonPause : l10n.lessonPlay;
-    return GlassSurface(
-      padding: const EdgeInsets.symmetric(horizontal: Spacing.s8),
-      child: Row(
-        children: [
-          SeekButtons.back(
-            label: l10n.videoSeekBack,
-            onPressed: () => seekBy(controller, -kSeekStep),
-          ),
-          IconButton(
-            tooltip: label,
-            iconSize: Spacing.s32,
-            icon: Icon(
-              isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled,
-              color: theme.colorScheme.primary,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.s12),
+      child: GlassSurface(
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.s8),
+        child: Row(
+          children: [
+            SeekButtons.back(
+              label: l10n.videoSeekBack,
+              onPressed: () => seekBy(controller, -kSeekStep),
             ),
-            onPressed: isPlaying ? controller.pause : controller.play,
-          ),
-          SeekButtons.forward(
-            label: l10n.videoSeekForward,
-            onPressed: () => seekBy(controller, kSeekStep),
-          ),
-          Expanded(
-            child: VideoProgressIndicator(
-              controller,
-              allowScrubbing: true,
-              padding: const EdgeInsets.symmetric(vertical: Spacing.s24),
-              colors: VideoProgressColors(
-                playedColor: theme.colorScheme.primary,
-                bufferedColor: theme.colorScheme.primary.withValues(
-                  alpha: 0.35,
+            IconButton(
+              tooltip: label,
+              iconSize: Spacing.s32,
+              icon: Icon(
+                isPlaying
+                    ? Icons.pause_circle_filled
+                    : Icons.play_circle_filled,
+                color: theme.colorScheme.primary,
+              ),
+              onPressed: isPlaying ? controller.pause : controller.play,
+            ),
+            SeekButtons.forward(
+              label: l10n.videoSeekForward,
+              onPressed: () => seekBy(controller, kSeekStep),
+            ),
+            Expanded(
+              child: VideoProgressIndicator(
+                controller,
+                allowScrubbing: true,
+                padding: const EdgeInsets.symmetric(vertical: Spacing.s24),
+                colors: VideoProgressColors(
+                  playedColor: theme.colorScheme.primary,
+                  bufferedColor: theme.colorScheme.primary.withValues(
+                    alpha: 0.35,
+                  ),
+                  backgroundColor: theme.colorScheme.outlineVariant,
                 ),
-                backgroundColor: theme.colorScheme.outlineVariant,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

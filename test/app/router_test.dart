@@ -5,16 +5,20 @@ import 'package:cliplingo/app/router.dart';
 import 'package:cliplingo/core/config/app_config.dart';
 import 'package:cliplingo/features/clip_import/domain/entities/imported_clip.dart';
 import 'package:cliplingo/features/clip_import/presentation/pages/clip_import_page.dart';
+import 'package:cliplingo/features/lesson/domain/entities/lesson_source.dart';
 import 'package:cliplingo/features/lesson/presentation/pages/lesson_page.dart';
 import 'package:cliplingo/l10n/gen/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../helpers/mocks.dart';
+
 void main() {
-  setUp(
-    () => configureDependencies(const AppConfig(baseUrl: '', flavor: 'test')),
-  );
+  setUp(() async {
+    await configureDependencies(const AppConfig(baseUrl: '', flavor: 'test'));
+    await useEmptyHistory();
+  });
 
   tearDown(getIt.reset);
 
@@ -53,7 +57,9 @@ void main() {
 
     expect(find.byType(LessonPage), findsOneWidget);
     expect(
-      tester.widget<LessonPage>(find.byType(LessonPage)).clipPath,
+      (tester.widget<LessonPage>(find.byType(LessonPage)).source
+              as ImportedClipSource)
+          .clipPath,
       clip.path,
     );
   });
@@ -70,7 +76,9 @@ void main() {
 
     expect(find.byType(LessonPage), findsOneWidget);
     expect(
-      tester.widget<LessonPage>(find.byType(LessonPage)).clipPath,
+      (tester.widget<LessonPage>(find.byType(LessonPage)).source
+              as ImportedClipSource)
+          .clipPath,
       '/cache/b.mov',
     );
   });
@@ -87,7 +95,9 @@ void main() {
 
       expect(find.byType(LessonPage), findsOneWidget);
       expect(
-        tester.widget<LessonPage>(find.byType(LessonPage)).clipPath,
+        (tester.widget<LessonPage>(find.byType(LessonPage)).source
+                as ImportedClipSource)
+            .clipPath,
         isNull,
       );
     },

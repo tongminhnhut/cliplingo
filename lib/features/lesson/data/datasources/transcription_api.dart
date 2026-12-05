@@ -44,6 +44,7 @@ class TranscriptionApi {
     String filePath, {
     required String uploadFileName,
     CancelToken? cancelToken,
+    ProgressCallback? onSendProgress,
   }) async {
     final formData = FormData.fromMap({
       'file': await MultipartFile.fromFile(filePath, filename: uploadFileName),
@@ -55,6 +56,7 @@ class TranscriptionApi {
       '$_baseUrl$kTranscriptionPath',
       data: formData,
       cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
       options: Options(
         headers: {'Authorization': 'Bearer $_apiKey'},
         sendTimeout: kTranscriptionSendTimeout,

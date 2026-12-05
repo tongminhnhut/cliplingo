@@ -102,7 +102,7 @@
   "@errorClipNotFound": {
     "description": "Shown when no clip path was given or the clip file no longer exists."
   },
-  "errorClipTooLargeToTranscribe": "This clip is too large to transcribe. Clips can be up to 25 MB.",
+  "errorClipTooLargeToTranscribe": "The upload exceeds the 25 MB transcription limit.",
   "@errorClipTooLargeToTranscribe": {
     "description": "Shown when the clip is over the transcription provider's 25 MB upload limit."
   },
@@ -201,5 +201,31 @@
   "homeYesterday": "Yesterday",
   "@homeYesterday": {
     "description": "Day-section header for yesterday's learned words on the Home screen."
+  },
+  "lessonPreparingAudio": "Preparing audio…",
+  "lessonUploading": "Uploading audio…",
+  "lessonUploadingProgress": "Uploading audio… {percent}%",
+  "errorSavedLessonNotFound": "This lesson is no longer available.",
+  "@errorSavedLessonNotFound": {
+    "description": "Shown on the Lesson screen, with no retry, when a saved-lesson id no longer exists (TASK-006 FR18)."
+  },
+  "errorLocalStorage": "Couldn’t read saved lessons.",
+  "@errorLocalStorage": {
+    "description": "Shown when the local lesson database cannot be opened or read, e.g. on Home (TASK-006 AC24)."
+  },
+  "homeOpenLesson": "Open lesson {title}",
+  "@lessonUploadingProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "@homeOpenLesson": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   }
 }

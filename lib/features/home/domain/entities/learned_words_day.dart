@@ -23,14 +23,30 @@ final class LearnedWord extends Equatable {
   List<Object?> get props => [word, pinyin, meaning];
 }
 
-/// The words learned on one local calendar day (spec A6).
-final class LearnedWordsDay extends Equatable {
-  const LearnedWordsDay({required this.day, required this.words});
+final class StudiedLesson extends Equatable {
+  const StudiedLesson({
+    required this.lessonId,
+    required this.title,
+    required this.savedAt,
+    required this.words,
+  });
 
-  /// Local date; only year, month and day are meaningful.
-  final DateTime day;
+  final int lessonId;
+  final String title;
+  final DateTime savedAt;
   final List<LearnedWord> words;
 
   @override
-  List<Object?> get props => [day, words];
+  List<Object?> get props => [lessonId, title, savedAt, words];
+}
+
+/// Lessons grouped by local calendar day and ordered newest first.
+final class LearnedWordsDay extends Equatable {
+  const LearnedWordsDay({required this.day, required this.lessons});
+
+  final DateTime day;
+  final List<StudiedLesson> lessons;
+
+  @override
+  List<Object?> get props => [day, lessons];
 }

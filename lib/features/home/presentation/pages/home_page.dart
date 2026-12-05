@@ -1,27 +1,36 @@
 import 'package:cliplingo/app/app_routes.dart';
+import 'package:cliplingo/app/di.dart';
+import 'package:cliplingo/core/error/failure_message.dart';
 import 'package:cliplingo/core/l10n/l10n.dart';
 import 'package:cliplingo/core/theme/app_theme.dart';
+import 'package:cliplingo/core/widgets/error_view.dart';
 import 'package:cliplingo/core/widgets/glass/glass_background.dart';
+import 'package:cliplingo/core/widgets/loading_view.dart';
 import 'package:cliplingo/features/home/domain/entities/learned_words_day.dart';
+import 'package:cliplingo/features/home/presentation/cubit/home_cubit.dart';
 import 'package:cliplingo/features/home/presentation/widgets/home_choose_clip_bar.dart';
 import 'package:cliplingo/features/home/presentation/widgets/home_day_section.dart';
 import 'package:cliplingo/features/home/presentation/widgets/home_empty.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 /// Route `/` (`AppRoutes.home`), the start screen (TASK-005 FR4).
 ///
-/// No Cubit and no data source in TASK-005 (FR7): it always passes
-/// `days: const []`, so Home shows its empty state. TASK-006 adds a
-/// `HomeCubit` here and maps its state onto [HomeView].
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return HomeView(
-      days: const [],
-      onChooseClip: () => context.push(AppRoutes.importClip),
+    return BlocProvider(
+      create: (_) => getIt<HomeCubit>()..start(),
+      child: BlocBuilder<HomeCubit, HomeState>(
+        builder: (context, state) => HomeView(
+          state: state,
+          onChooseClip: () => context.push(AppRoutes.importClip),
+          onOpenLesson: (id) => context.push(AppRoutes.savedLessonPath(id)),
+        ),
+      ),
     );
   }
 }
@@ -29,19 +38,24 @@ class HomePage extends StatelessWidget {
 /// Renders learned words grouped by day (newest first) and a pinned
 /// "Choose a clip" button.
 ///
-/// With [days] empty, shows [HomeEmpty] (FR6, AC7). Otherwise, one
+/// With an empty history, shows [HomeEmpty] (FR6, AC7). Otherwise, one
 /// [HomeDaySection] per day, newest first (FR5, AC8). Both the list and the
 /// empty state get bottom padding equal to the pinned
 /// [HomeChooseClipBar]'s height, via `extendBody` and `MediaQuery.paddingOf`
 /// read from inside the `Scaffold` body, so the last word (or the empty
 /// message) is never hidden (NFR4).
 class HomeView extends StatelessWidget {
-  const HomeView({required this.days, required this.onChooseClip, super.key});
+  const HomeView({
+    required this.state,
+    required this.onChooseClip,
+    required this.onOpenLesson,
+    super.key,
+  });
 
   static const chooseClipButtonKey = Key('home_choose_clip_button');
 
-  /// Newest day first. Empty -> empty state.
-  final List<LearnedWordsDay> days;
+  final HomeState state;
+  final ValueChanged<int> onOpenLesson;
   final VoidCallback onChooseClip;
 
   @override
@@ -51,12 +65,32 @@ class HomeView extends StatelessWidget {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         extendBody: true,
-        appBar: AppBar(title: Text(l10n.appTitle)),
+        appBar: AppBar(
+          title: Text(l10n.appTitle),
+          actions: [
+            IconButton(
+              tooltip: MaterialLocalizations.of(context).licensesPageTitle,
+              icon: const Icon(Icons.info_outline),
+              onPressed: () => showLicensePage(
+                context: context,
+                applicationName: l10n.appTitle,
+              ),
+            ),
+          ],
+        ),
         body: SafeArea(
           bottom: false,
-          child: days.isEmpty
-              ? const _HomeEmptyBody()
-              : _HomeDayList(days: days),
+          child: switch (state.status) {
+            HomeStatus.loading => const LoadingView(),
+            HomeStatus.failure => ErrorView(
+              message: state.failure!.toMessage(l10n),
+            ),
+            HomeStatus.ready when state.days.isEmpty => const _HomeEmptyBody(),
+            HomeStatus.ready => _HomeDayList(
+              days: state.days,
+              onOpenLesson: onOpenLesson,
+            ),
+          },
         ),
         bottomNavigationBar: HomeChooseClipBar(
           buttonKey: chooseClipButtonKey,
@@ -68,7 +102,8 @@ class HomeView extends StatelessWidget {
 }
 
 class _HomeDayList extends StatelessWidget {
-  const _HomeDayList({required this.days});
+  const _HomeDayList({required this.days, required this.onOpenLesson});
+  final ValueChanged<int> onOpenLesson;
 
   final List<LearnedWordsDay> days;
 
@@ -83,7 +118,8 @@ class _HomeDayList extends StatelessWidget {
         bottomPadding + Spacing.s16,
       ),
       itemCount: days.length,
-      itemBuilder: (context, index) => HomeDaySection(day: days[index]),
+      itemBuilder: (context, index) =>
+          HomeDaySection(day: days[index], onOpenLesson: onOpenLesson),
     );
   }
 }

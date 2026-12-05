@@ -20,6 +20,8 @@ extension FailureMessage on Failure {
     ClipTooLargeFailure() => l10n.errorClipTooLargeToTranscribe,
     UnsupportedTranscriptionFormatFailure() =>
       l10n.errorTranscriptionUnsupportedFormat,
+    SavedLessonNotFoundFailure() => l10n.errorSavedLessonNotFound,
+    LocalStorageFailure() => l10n.errorLocalStorage,
     LessonGenerationFailure() => l10n.errorLessonGeneration,
     ServerFailure() || UnknownFailure() => l10n.errorGeneric,
   };

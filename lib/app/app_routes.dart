@@ -9,15 +9,15 @@ abstract final class AppRoutes {
   /// pinned "Choose a clip" button.
   static const home = '/';
 
+  /// Opens a previously saved lesson from Home.
+  static const savedLesson = '/lesson/:id';
+  static String savedLessonPath(int id) => '/lesson/$id';
+
   /// Import clip screen. Pushed from [home]; it opens the system picker on
   /// arrival (`ClipImportPage(autoPick: true)`, TASK-005 FR8).
   static const importClip = '/clip';
 
-  /// Study screen (`LessonPage`), opened when a clip is confirmed on the
-  /// Import screen. `extra` is the confirmed `ImportedClip`; a plain
-  /// `String` path is also accepted. `router.dart` maps it to
-  /// `LessonPage.clipPath` (null when `extra` is missing, e.g. after a
-  /// deep link or state restoration).
+  /// Opens a lesson from an imported clip or a local file path.
   static const clipLesson = '/clip/lesson';
 
   /// [clipLesson] relative to its parent route ([importClip]), as
