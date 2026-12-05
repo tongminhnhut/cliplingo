@@ -1,4 +1,7 @@
 {
   "FLAVOR": "dev",
-  "BASE_URL": ""
+  "BASE_URL": "",
+  "GROQ_BASE_URL": "https://api.groq.com/openai/v1",
+  "GROQ_API_KEY": "",
+  "TRANSCRIPTION_MODEL": "whisper-large-v3-turbo"
 }

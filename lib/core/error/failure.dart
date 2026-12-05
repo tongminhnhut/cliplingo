@@ -79,6 +79,24 @@ final class ClipExceedsLimitFailure extends Failure {
   const ClipExceedsLimitFailure();
 }
 
+// ---- Transcription ----
+
+/// No clip path given, or the file no longer exists.
+final class ClipNotFoundFailure extends Failure {
+  const ClipNotFoundFailure();
+}
+
+/// Over the transcription provider's upload limit (client check or HTTP 413).
+final class ClipTooLargeFailure extends Failure {
+  const ClipTooLargeFailure();
+}
+
+/// The provider cannot transcribe this file type (client check, HTTP 415,
+/// or HTTP 400 about the file format).
+final class UnsupportedTranscriptionFormatFailure extends Failure {
+  const UnsupportedTranscriptionFormatFailure();
+}
+
 // ---- Fallback ----
 
 final class UnknownFailure extends Failure {

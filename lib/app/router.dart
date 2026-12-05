@@ -1,7 +1,7 @@
 import 'package:cliplingo/app/app_routes.dart';
-import 'package:cliplingo/core/widgets/coming_soon_page.dart';
 import 'package:cliplingo/features/clip_import/domain/entities/imported_clip.dart';
 import 'package:cliplingo/features/clip_import/presentation/pages/clip_import_page.dart';
+import 'package:cliplingo/features/transcription/presentation/pages/transcript_page.dart';
 import 'package:go_router/go_router.dart';
 
 export 'package:cliplingo/app/app_routes.dart';
@@ -17,14 +17,17 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.importClip}) {
         builder: (context, state) => const ClipImportPage(),
         routes: [
           GoRoute(
-            // Full path: AppRoutes.clipNext
-            path: AppRoutes.clipNextSegment,
-            builder: (context, state) {
-              final extra = state.extra;
-              return ComingSoonPage(
-                clip: extra is ImportedClip ? extra : null,
-              );
-            },
+            // Full path: AppRoutes.clipTranscript
+            path: AppRoutes.clipTranscriptSegment,
+            builder: (context, state) => TranscriptPage(
+              // `extra` is null after a deep link or state restoration;
+              // the transcript screen then shows "clip not found".
+              clipPath: switch (state.extra) {
+                final ImportedClip clip => clip.path,
+                final String path => path,
+                _ => null,
+              },
+            ),
           ),
         ],
       ),

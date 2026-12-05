@@ -1,8 +1,14 @@
 import 'package:cliplingo/core/config/app_config.dart';
+import 'package:cliplingo/core/network/dio_client.dart';
 import 'package:cliplingo/features/clip_import/data/datasources/clip_picker_source.dart';
 import 'package:cliplingo/features/clip_import/data/repositories/clip_import_repository_impl.dart';
 import 'package:cliplingo/features/clip_import/domain/repositories/clip_import_repository.dart';
 import 'package:cliplingo/features/clip_import/presentation/cubit/clip_import_cubit.dart';
+import 'package:cliplingo/features/transcription/data/datasources/transcription_api.dart';
+import 'package:cliplingo/features/transcription/data/repositories/transcription_repository_impl.dart';
+import 'package:cliplingo/features/transcription/domain/repositories/transcription_repository.dart';
+import 'package:cliplingo/features/transcription/presentation/cubit/transcript_cubit.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:logger/logger.dart';
@@ -19,10 +25,28 @@ Future<void> configureDependencies(AppConfig config) async {
     ..registerLazySingleton<Logger>(
       () => Logger(level: kReleaseMode ? Level.warning : Level.debug),
     )
+    ..registerLazySingleton<Dio>(() => buildDio(getIt()))
     // --- features/clip_import ---
     ..registerLazySingleton<ClipPickerSource>(ClipPickerSource.new)
     ..registerLazySingleton<ClipImportRepository>(
       () => ClipImportRepositoryImpl(getIt()),
     )
-    ..registerFactory<ClipImportCubit>(() => ClipImportCubit(getIt()));
+    ..registerFactory<ClipImportCubit>(() => ClipImportCubit(getIt()))
+    // --- features/transcription ---
+    ..registerLazySingleton<TranscriptionApi>(() {
+      final config = getIt<AppConfig>();
+      return TranscriptionApi(
+        getIt(),
+        baseUrl: config.transcriptionBaseUrl,
+        apiKey: config.transcriptionApiKey,
+        model: config.transcriptionModel,
+      );
+    })
+    ..registerLazySingleton<TranscriptionRepository>(
+      () => TranscriptionRepositoryImpl(getIt(), logger: getIt()),
+    )
+    // param1: clip path (nullable); param2 unused.
+    ..registerFactoryParam<TranscriptCubit, String?, void>(
+      (clipPath, _) => TranscriptCubit(repository: getIt(), clipPath: clipPath),
+    );
 }

@@ -60,7 +60,7 @@ class _ClipImportViewState extends State<ClipImportView> {
   ) async {
     _playerKey.currentState?.pause();
     final cubit = context.read<ClipImportCubit>();
-    await context.push(AppRoutes.clipNext, extra: state.clip);
+    await context.push(AppRoutes.clipTranscript, extra: state.clip);
     if (!context.mounted) return;
     cubit.confirmationHandled();
   }

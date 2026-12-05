@@ -16,6 +16,10 @@ extension FailureMessage on Failure {
     UnreadableClipFailure() => l10n.errorUnreadableClip,
     UnplayableClipFailure() => l10n.errorUnplayableClip,
     ClipExceedsLimitFailure() => l10n.errorClipExceedsLimit,
+    ClipNotFoundFailure() => l10n.errorClipNotFound,
+    ClipTooLargeFailure() => l10n.errorClipTooLargeToTranscribe,
+    UnsupportedTranscriptionFormatFailure() =>
+      l10n.errorTranscriptionUnsupportedFormat,
     ServerFailure() || UnknownFailure() => l10n.errorGeneric,
   };
 }

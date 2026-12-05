@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required in release builds to call the transcription API (TASK-002). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="cliplingo"
         android:name="${applicationName}"
