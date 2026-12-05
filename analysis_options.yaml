@@ -1,1 +1,15 @@
-include: package:flutter_lints/flutter.yaml
+include: package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - "lib/l10n/gen/**"
+
+linter:
+  rules:
+    # This is an app, not a published package: public API docs are optional.
+    public_member_api_docs: false
+    # Repository interfaces (`abstract interface class`) may have a single
+    # method; they exist for the dependency rule and mocking, not reuse.
+    one_member_abstracts: false

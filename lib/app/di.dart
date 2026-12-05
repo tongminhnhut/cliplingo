@@ -1,0 +1,28 @@
+import 'package:cliplingo/core/config/app_config.dart';
+import 'package:cliplingo/features/clip_import/data/datasources/clip_picker_source.dart';
+import 'package:cliplingo/features/clip_import/data/repositories/clip_import_repository_impl.dart';
+import 'package:cliplingo/features/clip_import/domain/repositories/clip_import_repository.dart';
+import 'package:cliplingo/features/clip_import/presentation/cubit/clip_import_cubit.dart';
+import 'package:flutter/foundation.dart';
+import 'package:get_it/get_it.dart';
+import 'package:logger/logger.dart';
+
+final GetIt getIt = GetIt.instance;
+
+/// Registers every dependency. Data sources and repositories are lazy
+/// singletons; Cubits are factories (never singletons).
+///
+/// Tests call `getIt.reset()` in `tearDown`.
+Future<void> configureDependencies(AppConfig config) async {
+  getIt
+    ..registerSingleton<AppConfig>(config)
+    ..registerLazySingleton<Logger>(
+      () => Logger(level: kReleaseMode ? Level.warning : Level.debug),
+    )
+    // --- features/clip_import ---
+    ..registerLazySingleton<ClipPickerSource>(ClipPickerSource.new)
+    ..registerLazySingleton<ClipImportRepository>(
+      () => ClipImportRepositoryImpl(getIt()),
+    )
+    ..registerFactory<ClipImportCubit>(() => ClipImportCubit(getIt()));
+}

@@ -1,0 +1,129 @@
+{
+  "@@locale": "en",
+  "appTitle": "ClipLingo",
+  "@appTitle": {
+    "description": "Application name shown by the OS task switcher."
+  },
+  "clipImportTitle": "Import clip",
+  "@clipImportTitle": {
+    "description": "App bar title of the Import clip screen."
+  },
+  "clipImportEmptyMessage": "Choose a short video from your phone to start learning from it.",
+  "@clipImportEmptyMessage": {
+    "description": "Empty state message shown when no clip is selected."
+  },
+  "clipImportChooseButton": "Choose a clip",
+  "@clipImportChooseButton": {
+    "description": "Primary button that opens the video picker."
+  },
+  "clipImportChooseAnotherButton": "Choose another",
+  "@clipImportChooseAnotherButton": {
+    "description": "Secondary button that re-opens the video picker to replace the clip."
+  },
+  "clipImportUseButton": "Use this clip",
+  "@clipImportUseButton": {
+    "description": "Primary button that confirms the selected clip."
+  },
+  "clipImportPlay": "Play",
+  "@clipImportPlay": {
+    "description": "Semantic label of the play button."
+  },
+  "clipImportPause": "Pause",
+  "@clipImportPause": {
+    "description": "Semantic label of the pause button."
+  },
+  "clipImportFileSize": "Size: {size}",
+  "@clipImportFileSize": {
+    "description": "Clip file size. The UI formats the value, e.g. '12.4 MB'.",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "12.4 MB"
+      }
+    }
+  },
+  "clipImportDuration": "Duration: {duration}",
+  "@clipImportDuration": {
+    "description": "Clip duration. The UI formats the value, e.g. '1:05'.",
+    "placeholders": {
+      "duration": {
+        "type": "String",
+        "example": "1:05"
+      }
+    }
+  },
+  "clipImportPlaybackPosition": "{position} / {duration}",
+  "@clipImportPlaybackPosition": {
+    "description": "Current playback position over total duration, e.g. '0:05 / 1:30'.",
+    "placeholders": {
+      "position": {
+        "type": "String",
+        "example": "0:05"
+      },
+      "duration": {
+        "type": "String",
+        "example": "1:30"
+      }
+    }
+  },
+  "comingSoonTitle": "Coming soon",
+  "@comingSoonTitle": {
+    "description": "App bar title of the placeholder next-step screen."
+  },
+  "comingSoonMessage": "The next step for this clip is on its way.",
+  "@comingSoonMessage": {
+    "description": "Body text of the placeholder next-step screen."
+  },
+  "actionTryAgain": "Try again",
+  "@actionTryAgain": {
+    "description": "Generic retry button label."
+  },
+  "errorMediaPermissionDenied": "ClipLingo needs permission to access your videos. Allow access in Settings, then try again.",
+  "@errorMediaPermissionDenied": {
+    "description": "Shown when the platform denies access to media or files."
+  },
+  "errorUnsupportedClip": "This file type isn't supported. Choose an MP4, MOV or M4V video.",
+  "@errorUnsupportedClip": {
+    "description": "Shown when the picked file is not a supported video format."
+  },
+  "errorUnreadableClip": "We couldn't read this file. Try another one.",
+  "@errorUnreadableClip": {
+    "description": "Shown when the picked file has no path or is empty."
+  },
+  "errorUnplayableClip": "We can't play this clip. Try another one.",
+  "@errorUnplayableClip": {
+    "description": "Shown when the video player cannot initialize the clip."
+  },
+  "errorClipExceedsLimit": "This clip is too long or too large. Clips can be up to 3 minutes and 200 MB.",
+  "@errorClipExceedsLimit": {
+    "description": "Shown when the clip is over the duration or size limit."
+  },
+  "errorGeneric": "Something went wrong. Please try again.",
+  "@errorGeneric": {
+    "description": "Fallback error message."
+  },
+  "errorNoConnection": "No internet connection.",
+  "@errorNoConnection": {
+    "description": "Network failure."
+  },
+  "errorTimeout": "The request timed out. Please try again.",
+  "@errorTimeout": {
+    "description": "Timeout failure."
+  },
+  "errorSessionExpired": "Your session has expired. Please sign in again.",
+  "@errorSessionExpired": {
+    "description": "Unauthorized failure."
+  },
+  "errorForbidden": "You don't have permission to do this.",
+  "@errorForbidden": {
+    "description": "Forbidden failure."
+  },
+  "errorNotFound": "We couldn't find what you were looking for.",
+  "@errorNotFound": {
+    "description": "Not found failure."
+  },
+  "errorInvalidInput": "Some of the information is invalid.",
+  "@errorInvalidInput": {
+    "description": "Validation failure."
+  }
+}
