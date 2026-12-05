@@ -162,3 +162,15 @@ Only `clip_30s` was run both before and after the fix (same clip, same bytes, so
 - Flag the `lessonMs` (LLM `generating` phase) as the new likely bottleneck for Q10 sign-off, per R11.
 
 **Blockers / questions:** none for item #2 itself. Q10 (the concrete "how fast is fast enough" target) still needs the PO's confirmation once real-device numbers exist, as spec.md already notes.
+
+## 3. orchestrator (manual verification, item #17) — 2026-12-06
+**Status:** PARTIAL (see plan.md item #17 for full detail)
+**Plan items:** #17 (partial)
+
+Verified with real network calls on iPhone 17 Pro Max simulator, no mocks:
+- Full pipeline on `IMG_0065.MP4`: extraction 352ms, upload only 2153 of 70830 bytes (audio-only working end to end), transcription server 322ms, lesson generation 1817ms.
+- Persistence confirmed directly against `cliplingo.sqlite` via `sqlite3` CLI: `saved_clips` (1 row, correct fingerprint/name/size/video path), `lesson_lines` (1 row), `vocab_entries` (6 rows), and the copied video file exists on disk at the stored relative path.
+
+Not verified (environment limits — no Android device, and this simulator is shared with several other concurrent sessions and had a stuck system Photos-picker overlay that resisted `simctl terminate`/relaunch, confirmed unrelated to our app's code): Android entirely, airplane-mode/kill-relaunch reopen via UI (DB check above stands in), cancel mid-extraction/upload, delete-video-by-hand, TalkBack/VoiceOver, text-scale 2.0 landscape, aspect-ratio/letterbox visual check, 12dp control-bar margin visual check, `.mov`/`.webm`/no-audio/non-AAC clips, licenses page, IPA size.
+
+**Recommendation:** code-reviewer can proceed with a static review; the remaining checklist items should be run on a dedicated simulator or physical device (ideally Android too) before this branch is merged.
