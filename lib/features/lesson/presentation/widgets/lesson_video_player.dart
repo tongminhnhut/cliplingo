@@ -45,32 +45,39 @@ class LessonVideoPlayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (unavailable) return const _VideoUnavailable();
+    final frameHeight = MediaQuery.sizeOf(context).height * 0.25;
+    if (unavailable) {
+      return SizedBox(height: frameHeight, child: const _VideoUnavailable());
+    }
     final controller = this.controller;
     if (controller == null) {
-      return const Center(child: CircularProgressIndicator());
+      return SizedBox(
+        height: frameHeight,
+        child: const Center(child: CircularProgressIndicator()),
+      );
     }
     return ValueListenableBuilder<VideoPlayerValue>(
       valueListenable: controller,
       builder: (context, value, _) {
         if (!value.isInitialized) {
-          return const Center(child: CircularProgressIndicator());
+          return SizedBox(
+            height: frameHeight,
+            child: const Center(child: CircularProgressIndicator()),
+          );
         }
         return Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: Center(
-                child: FixedAspectVideoFrame(
-                  videoSize: value.size,
-                  overlay: DoubleTapSeekLayer(
-                    onSeek: (delta) => seekBy(controller, delta),
-                    backLabel: context.l10n.videoSeekBackIndicator,
-                    forwardLabel: context.l10n.videoSeekForwardIndicator,
-                    child: const SizedBox.expand(),
-                  ),
-                  child: VideoPlayer(controller),
-                ),
+            FixedAspectVideoFrame(
+              videoSize: value.size,
+              height: frameHeight,
+              overlay: DoubleTapSeekLayer(
+                onSeek: (delta) => seekBy(controller, delta),
+                backLabel: context.l10n.videoSeekBackIndicator,
+                forwardLabel: context.l10n.videoSeekForwardIndicator,
+                child: const SizedBox.expand(),
               ),
+              child: VideoPlayer(controller),
             ),
             _LessonPlaybackControls(controller: controller, value: value),
           ],

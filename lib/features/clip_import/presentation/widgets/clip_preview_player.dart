@@ -119,16 +119,15 @@ class ClipPreviewPlayerState extends State<ClipPreviewPlayer>
         if (!value.isInitialized) {
           return const Center(child: CircularProgressIndicator());
         }
-        // Caps the frame at ~50% of the viewport height on wide/short
-        // viewports (landscape, tablets), per FR9/AC15.
-        final maxFrameHeight = MediaQuery.sizeOf(context).height * 0.5;
+        // The frame takes ~25% of the viewport height, per FR9/AC15.
+        final frameHeight = MediaQuery.sizeOf(context).height * 0.25;
         final l10n = context.l10n;
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             FixedAspectVideoFrame(
               videoSize: value.size,
-              maxHeight: maxFrameHeight,
+              height: frameHeight,
               overlay: DoubleTapSeekLayer(
                 onSeek: (delta) => unawaited(seekBy(_controller, delta)),
                 backLabel: l10n.videoSeekBackIndicator,

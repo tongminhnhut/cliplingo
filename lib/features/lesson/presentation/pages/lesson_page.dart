@@ -19,9 +19,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:video_player/video_player.dart';
 
-/// Maximum share of the viewport height taken by the video (spec FR3).
-const double kLessonVideoMaxHeightFraction = 0.4;
-
 /// Study a picked clip or reopen a previously generated lesson.
 class LessonPage extends StatelessWidget {
   const LessonPage({required this.source, super.key});
@@ -58,24 +55,17 @@ class LessonView extends StatelessWidget {
         body: SafeArea(
           child: Column(
             children: [
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight:
-                      MediaQuery.sizeOf(context).height *
-                      kLessonVideoMaxHeightFraction,
+              BlocSelector<LessonCubit, LessonState, (String?, bool)>(
+                selector: (state) => (
+                  state.videoPath,
+                  state.videoPath == null &&
+                      state.status != LessonStatus.initial,
                 ),
-                child: BlocSelector<LessonCubit, LessonState, (String?, bool)>(
-                  selector: (state) => (
-                    state.videoPath,
-                    state.videoPath == null &&
-                        state.status != LessonStatus.initial,
-                  ),
-                  builder: (context, media) => _LessonVideo(
-                    key: ValueKey(media),
-                    clipPath: media.$1,
-                    unavailable: media.$2,
-                    controllerFactory: controllerFactory,
-                  ),
+                builder: (context, media) => _LessonVideo(
+                  key: ValueKey(media),
+                  clipPath: media.$1,
+                  unavailable: media.$2,
+                  controllerFactory: controllerFactory,
                 ),
               ),
               const SizedBox(height: Spacing.s8),

@@ -266,3 +266,41 @@ inject a `Logger`/`AudioExtractor` double that throws, which the existing
 mocked `AudioExtractor` test doubles do not currently support.
 
 **Blockers / questions:** none.
+
+## 6. code-reviewer — 2026-12-06 (Round 2)
+**Status:** DONE
+**Plan items:** none owned; verified the Round 1 MAJOR fix (handoff #5) and re-checked for
+regressions.
+
+Read the full diff of the fix commit (`acbec22..HEAD`, both
+`lib/features/lesson/data/datasources/audio_extractor.dart` and
+`lib/features/lesson/data/repositories/transcription_repository_impl.dart`) line by line, not
+just the handoff summary.
+
+**Verdict: APPROVE.** The Round 1 MAJOR (silent, unlogged `on Object` exception swallowing
+around audio extraction) is fixed and closed:
+- Both named catch sites now log `'Audio extraction unavailable: ${error.runtimeType}'` with
+  the stack trace via the project `Logger`, matching the file's existing logging style and
+  NFR6 (no paths, filenames or content logged).
+- Fallback behaviour is byte-for-byte unchanged: `audio_extractor.dart`'s catch still returns
+  `ExtractionFailed()`; `transcription_repository_impl.dart`'s catch still falls through to
+  the same FR4 fallback with `extraction` left at its pre-declared `ExtractionFailed()`
+  value. No new exception types, no new branches, no return-value changes.
+- The `AudioExtractor` constructor's `const` → non-`const` change (needed to hold the new
+  `Logger` field) does not break any call site: `lib/app/di.dart` never passes `extractor`
+  explicitly, and no other file constructs `AudioExtractor()` directly (grep-confirmed).
+- `dart format --set-exit-if-changed lib test` ✅ 111 files, 0 changed · `flutter analyze` ✅
+  no issues · `flutter test` ✅ 102 passed, 0 failed — identical to the Round 1 baseline, no
+  regression.
+
+No new findings this round. The two Round 1 MINORs (dead `GlassTokens.videoBackdrop` tokens;
+`home_lesson_entry.dart` inlined instead of split out) remain open at the author's discretion,
+non-blocking, as already recorded. Full detail in `docs/tasks/TASK-006/review.md` (Round 2).
+
+**Checks:** `dart format` ✅ · `flutter analyze` ✅ no issues · `flutter test` ✅ 102 passed
+
+**Notes for pr-creator:** no change from Round 1's note — this branch can proceed to a PR as
+is; mention that plan item #17's manual device matrix is partial (iOS simulator only, no
+Android), per the task's own disclosed-limitation handling (not a merge blocker).
+
+**Blockers / questions:** none.
