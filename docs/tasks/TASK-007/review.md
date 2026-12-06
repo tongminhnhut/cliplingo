@@ -1,39 +1,30 @@
-# Review — TASK-007 (round 1)
-Round: 1
-**Scope:** branch `feature/TASK-007-scene-transform` vs base `feature/TASK-006-transcribe-perf-persistence`. Product diff: 16 files changed outside `.claude/`/docs tooling (`+~170/-6` in `lib/`), plus `drift_schemas/drift_schema_v2.json` (new, generated) and `lib/core/database/schema_versions.dart` (new, generated). No uncommitted/untracked product files (`git status` is clean except an unrelated `.claude/skills/dev-skills/SKILL.md`).
-**Checks:** format ✅ (`dart format --set-exit-if-changed lib test` → 0 changed) · analyze ✅ (`flutter analyze` → No issues found) · tests ✅ (`flutter test` → all 102 passed; `node .claude/scripts/wf.mjs changed-tests --run` → 52 relevant tests passed). No new tests were added, per spec Q5/A3 (explicit user instruction, not flagged).
-**Acceptance criteria:**
-- AC1 (happy path) ✅ — `ClipLessonDtoMapper.toEntity` carries a non-blank `sceneTransform` into `ClipLesson`, `LessonCubit._runLesson` puts it on `ready`, `LessonSceneTransformCard` renders it.
-- AC2 (blank field) ✅ — `sceneTransform?.trim() ?? ''` normalizes blank/whitespace to `''`; `hasSceneTransform` false does not affect `alignedCount`/vocabulary/save success; card not built (`lesson_page.dart`'s `SizedBox.shrink()` branch).
-- AC3 (malformed/missing field) ✅ — field is `required` in the `strict: true` schema, so a missing/wrong-typed field hits the same existing schema-violation path as `segments`/`vocabulary` today; no new failure branch was added, matching the plan.
-- AC4 (saved lesson predating this task) ✅ — `SavedClips.sceneTransform` is nullable with no default; `_load` maps `clip.sceneTransform ?? ''` into `ClipLesson` and keeps the nullable value on `SavedLesson`; `LessonCubit._showSaved` maps `saved.sceneTransform ?? ''` into state; card not shown.
-- AC5 (persistence round-trip) ✅ — `_save` writes `Value(lesson.sceneTransform)` when non-blank, else `Value.absent()` (stored `NULL`); round-trips through `_load` with no new network call.
-- AC6 (migration) ✅ — `schemaVersion` 1→2, `stepByStep(from1To2: (m, schema) => m.addColumn(...))` only adds a nullable column; `drift_schema_v2.json` and `schema_versions.dart` (`Schema2`) were regenerated. No destructive statement is run; existing rows are untouched.
-- AC7 (localization/layout) ✅ — `lessonSceneTransformTitle` added to both ARB files with description; caption body text is always the raw Vietnamese string from the model, independent of UI locale. Card uses `GlassCard`/`Text` with no fixed height or `maxLines`, so it should reflow rather than overflow at scale 2.0 (not independently verified on-device, see below).
-- AC8 (no new network cost) ✅ — confirmed by reading `lesson_repository_impl.dart`/`lesson_api.dart` (untouched) and `LessonApi` call sites: `sceneTransform` rides the existing Groq call; no new datasource, provider, or repository method was introduced.
+# Review — TASK-007 (round 2)
+Round: 2
+**Scope:** docs-only follow-up to round 1's single MAJOR finding. Diff since round 1 (`3976a77`..`8b8738f`): `docs/adr/0009-transformative-scene-caption.md` (new), `docs/tasks/TASK-007/plan.md` (item #8 row added), `docs/tasks/TASK-007/handoff.md` (architect entry #5). No files under `lib/` or `test/` changed in this round, confirmed by `git show --stat 8b8738f`-equivalent (architect's own handoff entry also states this and it matches file content above).
+**Checks:** format — not re-run (no `lib/`/`test/` changes since round 1, where it already passed 0 changed) · analyze ✅ (`flutter analyze` → No issues found) · tests ✅ (`flutter test` → All 102 passed, no regressions).
 
-## Findings
+## Round-1 MAJOR — re-verified
 
-### MAJOR — ADR-0009 (transformative-scene-caption) was never written
-**Where:** `docs/adr/` (no `0009-*.md` exists; `git log -- docs/adr/` shows nothing past TASK-006's ADRs).
-**Problem:** The spec's "Affected code" table and Risk R1 both call for a new ADR that records why interpretation #1 was chosen over #2/#3, why the field rides the existing call instead of a new one, the v1→v2 migration, and — explicitly — "the explicit **non-legal-advice caveat**" so this feature is never later read as a legal sign-off that reusing the source clips is safe. None of the three handoff entries (api-developer, logic-developer, ui-developer) mention creating or skipping it, and plan.md's work-item table has no row for it at all (items 1-5 cover code, item 7 is manual verification) — the ADR silently fell through the cracks between planning and execution.
-**Why it matters:** R1 is the one risk in this spec the task-analyst flagged as needing a durable, explicit record ("so it is not read later as a legal sign-off"). Without the ADR, there is no artifact stating that this caption is a product framing, not a legal determination — exactly the ambiguity R1 warns about. It also means a future reader of `docs/adr/` has no record of why #1 was picked over #2/#3 for this feature.
-**Fix:** Add `docs/adr/0009-transformative-scene-caption.md` before merge, covering: the interpretation-#1 decision (spec "Interpretations" table), the single-field-on-the-existing-call design, the schema v1→v2 migration, and the non-legal-advice caveat verbatim from spec R1. This is a docs-only task, can be done by any agent (task-analyst or the next pipeline owner), and does not require touching `lib/`.
+### Missing ADR-0009 — now RESOLVED
+`docs/adr/0009-transformative-scene-caption.md` exists and covers everything the spec's "Affected code" table and Risk R1 required:
+- **Interpretation decision:** §"Decision" item 1-2 records interpretation #1 (text-only caption on the existing lesson LLM call) chosen over #2 (AI-generated replacement visuals) and #3 (static illustration), with the same reasoning as spec.md's "Interpretations considered" table (fits ADR-0004's existing architecture, matches the user's own wording "thêm mô tả", avoids a new provider/cost) — present in `Decision` §1-2 and `Alternatives considered`.
+- **Non-legal-advice caveat:** `Decision` §3 states explicitly, verbatim in spirit of spec R1, that "a transformative text caption does not make reusing someone else's video clip legally safe," that fair-use analysis is fact-specific/jurisdiction-specific, that the assistant is not a lawyer, and that the caption is "a product-level signal... not a legal determination." This is reinforced in `Consequences` ("This ADR does not claim otherwise — see the caveat in Decision §3") — matches R1's instruction ("so it is not read later as a legal sign-off").
+- **Migration:** `Decision` §4 documents the schema v1→v2 step precisely (nullable `TextColumn sceneTransform`, `schemaVersion` bump, `stepByStep(from1To2: addColumn(...))`, additive/non-destructive, regeneration order for `drift_schema_v2.json`/`schema_versions.dart`), matching ADR-0008 §2's conventions and the actual code from round 1.
+- Follows the existing ADR template (Date/Status/Task, Context, Decision, Consequences, Alternatives, and an added `Notes` section candidly explaining why this ADR arrived late) — consistent with ADR-0001..0008 style.
 
-### MINOR — `required`/`properties` field order in `kLessonJsonSchema` doesn't match the prompt's narrative order
-**Where:** `lib/features/lesson/data/datasources/lesson_prompt.dart:56-58`
-**Problem:** `sceneTransform` was inserted as the *first* key in both `required` (after `segments`, `vocabulary` — actually it's last in `required` but first in `properties`) and `properties`, while the prompt introduces it as point 6, last. This is cosmetic (JSON object key order doesn't affect Groq's strict-schema validation or model output), but it's a small inconsistency for the next person editing this file.
-**Why it matters:** Purely readability; no functional impact. Not blocking.
-**Fix:** Optional — reorder `properties` so `sceneTransform` is listed last, matching the prompt and `required` order, for consistency.
+`plan.md` item #8 is added with Status `DONE`, closing the gap that caused the original miss (no row existed for the ADR during items #1-#5). `handoff.md` entry #5 (architect) correctly describes the fix as docs-only, with no `lib/` changes.
 
-### Observation (not a finding) — is the caption a credible transformative-work signal, or cosmetic?
-As the spec itself says (R1/A4), this is not something code review can certify legally, and the implementation faithfully does what interpretation #1 asked: a short LLM-generated Vietnamese blurb, explicitly instructed to recast characters/setting and avoid naming the real show, shown as clearly-labeled commentary (italic, separate card, titled "A different take on this scene"/"Một góc nhìn khác") rather than folded into the factual script. Structurally that is closer to "adding a transformative gloss" than to nothing. That said, the "transformative" weight here rests entirely on an LLM instruction-following assumption (R2's own premise) — there is no server-side check that the returned text actually reframes anything rather than restating the scene with different nouns, and the video/audio itself is reproduced byte-for-byte regardless of what the caption says. So functionally this is a lightweight product-level gesture, not a mechanism that changes what is distributed; whether it meaningfully moves the needle on the stated "avoid copyright" goal is a product/legal judgment call outside this review, not a verdict this review can make either way.
+No new issues found in this round's scope. The round-1 MINOR (`kLessonJsonSchema` property/required order) remains open and optional, as before — not re-flagged here since it is unchanged and was already left at author's discretion.
+
+## Regression check
+- `flutter analyze`: No issues found.
+- `flutter test`: All 102 tests passed — no regressions from the docs-only change (expected, since no `lib/`/`test/` file was touched between round 1 and round 2).
+- Acceptance criteria AC1–AC8: unchanged from round 1's verification (all ✅), since no code changed in this round.
 
 ## Good things
-- Blank-vs-missing handling is clean and consistent end-to-end: `ClipLessonDtoMapper` trims and normalizes to `''`, `ClipLesson.hasSceneTransform`/`SavedClipsCompanion`'s `Value.absent()` consistently treat `''` and predating-task `NULL` the same way, and the UI's single `isEmpty` check at the `lesson_page.dart` call site means `LessonSceneTransformCard` itself never has to reason about the absent case — exactly the "absent feature, no card" pattern FR7 asked for.
-- The drift migration is minimal and safe: `stepByStep(from1To2: addColumn(..., nullable, no default))` cannot lose or rewrite existing rows, and the generated `schema_versions.dart`/`drift_schema_v2.json` were regenerated in the correct order (dump then steps), matching the api-developer's own note to future editors.
-- Prompt instructions (point 6) are specific about what "transformative" means in this context (recast characters/setting, don't summarize, don't name the real show) and reuse the existing "treat the transcript as untrusted data" framing rather than introducing a new prompt-injection surface.
+- The ADR directly answers round 1's finding point-for-point rather than a generic placeholder: it names the specific caveat language, the specific migration step, and the specific alternatives rejected.
+- `plan.md` and `handoff.md` were both updated consistently with the fix, keeping the task's audit trail accurate (no dangling "missing row" the way the original gap was discovered).
 
-## Verdict: APPROVE WITH COMMENTS
+## Verdict: APPROVE
 
-No blockers. One MAJOR (missing ADR-0009) should be fixed before merge since the spec explicitly required it as the durable record of the non-legal-advice caveat; it's a small, low-risk documentation addition and does not require touching any code already reviewed. One MINOR is optional.
+No blockers, no majors remaining. The task is ready to proceed to PR creation. Plan item #7 (manual verification pass — real-clip tone check, text-scale 2.0, migration against a real v1 DB file) is still `TODO` and outside code-review's scope; it should be completed before the feature is considered fully done per plan.md, but it is not a code-review blocker.

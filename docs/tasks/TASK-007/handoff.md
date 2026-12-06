@@ -162,3 +162,16 @@ No `lib/` code was touched, per the task scope (docs-only fix).
 **Notes for next agent:** ADR-0009 is now in place; code-reviewer's round-1 MAJOR finding is closed. The MINOR (optional) finding — `kLessonJsonSchema` `properties` key order vs. `required`/prompt order — is still open and unaddressed; cosmetic only, left at the next agent's/PO's discretion per review.md. Plan item #7 (manual verification pass) is still `TODO` and unrelated to this fix.
 
 **Blockers / questions:** none.
+
+## 6. code-reviewer — 2026-12-06 19:00
+**Status:** DONE (review round 2)
+**Plan items:** none (review of item #8's fix)
+**Files changed:**
+- `docs/tasks/TASK-007/reviews/round-2.md` (new)
+- `docs/tasks/TASK-007/review.md` (overwritten with round-2 report, `Round: 2` line)
+
+**Review verdict:** APPROVE. `docs/adr/0009-transformative-scene-caption.md` verified to adequately cover the interpretation-#1-over-#2/#3 decision, the explicit non-legal-advice caveat (spec R1), and the schema v1→v2 migration. `flutter analyze` clean, `flutter test` 102/102 passing, no regressions. Round-1's MAJOR finding is closed.
+
+**Findings for the next agent:** none outstanding (BLOCKER/MAJOR). The round-1 MINOR (`kLessonJsonSchema` properties/required key order, `lib/features/lesson/data/datasources/lesson_prompt.dart`) remains open and optional — owner: api-developer, if picked up, author's discretion.
+
+**Blockers / questions:** none. Plan item #7 (manual verification pass) remains `TODO` and is outside code-review scope — owner: principal developer / ui-developer, per plan.md.
