@@ -1,6 +1,9 @@
 import 'package:cliplingo/core/cancellation/cancellation_signal.dart';
 import 'package:cliplingo/core/error/result.dart';
 import 'package:cliplingo/features/lesson/domain/entities/timed_transcript.dart';
+import 'package:cliplingo/features/lesson/domain/entities/transcription_progress.dart';
+
+export 'package:cliplingo/features/lesson/domain/entities/transcription_progress.dart';
 
 abstract interface class TranscriptionRepository {
   /// Uploads the local clip at [clipPath] and returns its timed transcript
@@ -20,5 +23,6 @@ abstract interface class TranscriptionRepository {
   Future<Result<TimedTranscript>> transcribe(
     String clipPath, {
     CancellationSignal? cancellation,
+    void Function(TranscriptionProgress progress)? onProgress,
   });
 }

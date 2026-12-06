@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:cliplingo/app/app_routes.dart';
 import 'package:cliplingo/app/di.dart';
 import 'package:cliplingo/core/error/failure.dart';
 import 'package:cliplingo/core/error/failure_message.dart';
 import 'package:cliplingo/core/l10n/l10n.dart';
 import 'package:cliplingo/core/widgets/error_view.dart';
+import 'package:cliplingo/core/widgets/glass/glass_background.dart';
 import 'package:cliplingo/core/widgets/loading_view.dart';
 import 'package:cliplingo/features/clip_import/presentation/cubit/clip_import_cubit.dart';
 import 'package:cliplingo/features/clip_import/presentation/widgets/clip_import_empty.dart';
@@ -13,21 +16,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// Route `/`. Provides [ClipImportCubit] and renders [ClipImportView].
+/// Route `/clip` (`AppRoutes.importClip`). Provides [ClipImportCubit] and
+/// renders [ClipImportView].
 class ClipImportPage extends StatelessWidget {
-  const ClipImportPage({super.key});
+  const ClipImportPage({this.autoPick = false, super.key});
+
+  /// When true, the picker opens once on arrival, and cancelling that first
+  /// pick with no clip pops back to Home (TASK-005 FR8, AC10). The router
+  /// passes true.
+  final bool autoPick;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => getIt<ClipImportCubit>(),
-      child: const ClipImportView(),
+      child: ClipImportView(autoPick: autoPick),
     );
   }
 }
 
 class ClipImportView extends StatefulWidget {
-  const ClipImportView({super.key});
+  const ClipImportView({this.autoPick = false, super.key});
+
+  /// See [ClipImportPage.autoPick]. Defaults to false so existing callers
+  /// (and widget tests that build this View directly) are unaffected.
+  final bool autoPick;
 
   @override
   State<ClipImportView> createState() => _ClipImportViewState();
@@ -36,22 +49,70 @@ class ClipImportView extends StatefulWidget {
 class _ClipImportViewState extends State<ClipImportView> {
   final _playerKey = GlobalKey<ClipPreviewPlayerState>();
 
+  /// True from the moment this instance's auto-pick starts until its first
+  /// result lands (success, failure or cancel). Only that first result can
+  /// pop the route (FR8, AC10, R5): a later manual retry's cancel (e.g.
+  /// after a pick failure) does not pop, because this flag is cleared as
+  /// soon as the first `picking` resolves, before any retry can start a new
+  /// `picking`.
+  bool _awaitingAutoPickResult = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autoPick) {
+      final cubit = context.read<ClipImportCubit>();
+      if (cubit.state.status == ClipImportStatus.initial &&
+          cubit.state.clip == null) {
+        _awaitingAutoPickResult = true;
+        unawaited(cubit.pickClip());
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return BlocListener<ClipImportCubit, ClipImportState>(
-      listenWhen: (previous, current) =>
-          previous.status != ClipImportStatus.confirmed &&
-          current.status == ClipImportStatus.confirmed,
-      listener: _handleConfirmed,
-      child: Scaffold(
-        appBar: AppBar(title: Text(context.l10n.clipImportTitle)),
-        body: SafeArea(
-          child: BlocBuilder<ClipImportCubit, ClipImportState>(
-            builder: _buildBody,
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<ClipImportCubit, ClipImportState>(
+          listenWhen: (previous, current) =>
+              previous.status != ClipImportStatus.confirmed &&
+              current.status == ClipImportStatus.confirmed,
+          listener: _handleConfirmed,
+        ),
+        BlocListener<ClipImportCubit, ClipImportState>(
+          listenWhen: (previous, current) =>
+              _awaitingAutoPickResult &&
+              previous.status == ClipImportStatus.picking &&
+              current.status != ClipImportStatus.picking,
+          listener: _handleAutoPickResult,
+        ),
+      ],
+      child: GlassBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(title: Text(context.l10n.clipImportTitle)),
+          body: SafeArea(
+            child: BlocBuilder<ClipImportCubit, ClipImportState>(
+              builder: _buildBody,
+            ),
           ),
         ),
       ),
     );
+  }
+
+  /// The first auto-pick result (FR8): pops back to Home only when it ended
+  /// in a cancel with no clip ever selected (AC10). A success leaves the
+  /// user on this screen with the picked clip; a failure shows `ErrorView`
+  /// (AC11, unchanged).
+  void _handleAutoPickResult(BuildContext context, ClipImportState state) {
+    _awaitingAutoPickResult = false;
+    if (state.status == ClipImportStatus.initial &&
+        state.clip == null &&
+        context.canPop()) {
+      context.pop();
+    }
   }
 
   Future<void> _handleConfirmed(

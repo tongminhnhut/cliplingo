@@ -1,0 +1,66 @@
+{
+  "defaultBranch": "main",
+  "checkpointCommits": true,
+  "commitTrailer": "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
+  "monitor": {
+    "port": 4317
+  },
+  "finalCheck": {
+    "steps": [
+      {
+        "name": "pub get",
+        "cmd": "flutter pub get"
+      },
+      {
+        "name": "codegen",
+        "cmd": "dart run build_runner build --delete-conflicting-outputs",
+        "ifPubspec": "build_runner"
+      },
+      {
+        "name": "l10n",
+        "cmd": "flutter gen-l10n",
+        "ifFile": [
+          "l10n.yaml"
+        ]
+      },
+      {
+        "name": "format",
+        "cmd": "dart format --set-exit-if-changed lib test"
+      },
+      {
+        "name": "analyze",
+        "cmd": "flutter analyze"
+      },
+      {
+        "name": "test",
+        "cmd": "flutter test",
+        "scope": "changed"
+      },
+      {
+        "name": "build",
+        "cmd": "flutter build apk --debug --dart-define-from-file=config/dev.json",
+        "ifFile": [
+          "android",
+          "config/dev.json"
+        ],
+        "fullOnly": true
+      }
+    ]
+  },
+  "emulator": {
+    "platforms": [
+      "android",
+      "ios"
+    ],
+    "runArgs": "--dart-define-from-file=config/dev.json",
+    "android": {
+      "avd": ""
+    },
+    "ios": {
+      "device": ""
+    },
+    "bootTimeoutSec": 240,
+    "screenshot": true,
+    "screenshotDelaySec": 5
+  }
+}

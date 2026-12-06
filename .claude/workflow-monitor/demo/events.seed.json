@@ -1,0 +1,609 @@
+[
+ {
+  "t": 0,
+  "ev": "UserPromptSubmit",
+  "prompt": "/dev-workflow DEMO-42 Stamp card screen: show collected stamps, redeem a reward at 10 stamps",
+  "task": "DEMO-42"
+ },
+ {
+  "t": 2,
+  "ev": "Stage",
+  "task": "DEMO-42",
+  "stage": "setup",
+  "status": "start"
+ },
+ {
+  "t": 3,
+  "ev": "PreToolUse",
+  "tool": "Bash",
+  "tuid": "o1",
+  "in": {
+   "cmd": "git checkout -b feature/DEMO-42-stamp-card"
+  }
+ },
+ {
+  "t": 5,
+  "ev": "Stage",
+  "task": "DEMO-42",
+  "stage": "setup",
+  "status": "done"
+ },
+ {
+  "t": 6,
+  "ev": "Stage",
+  "task": "DEMO-42",
+  "stage": "analysis",
+  "status": "start"
+ },
+ {
+  "t": 7,
+  "ev": "PreToolUse",
+  "tool": "Agent",
+  "tuid": "a1",
+  "task": "DEMO-42",
+  "in": {
+   "agent": "task-analyst",
+   "desc": "Analyze DEMO-42",
+   "prompt": "Task `DEMO-42`. Do plan items for task-analyst. Read spec.md, plan.md and handoff.md in docs/tasks/DEMO-42/ first and append your handoff entry when done."
+  }
+ },
+ {
+  "t": 8,
+  "ev": "SubagentStart",
+  "aid": "x1",
+  "atype": "task-analyst"
+ },
+ {
+  "t": 9,
+  "ev": "PreToolUse",
+  "aid": "x1",
+  "atype": "task-analyst",
+  "tool": "Glob",
+  "tuid": "x1-0",
+  "in": {
+   "pattern": "lib/**/*.dart"
+  }
+ },
+ {
+  "t": 41,
+  "ev": "PreToolUse",
+  "aid": "x1",
+  "atype": "task-analyst",
+  "tool": "Read",
+  "tuid": "x1-1",
+  "in": {
+   "file": "pubspec.yaml"
+  }
+ },
+ {
+  "t": 74,
+  "ev": "PreToolUse",
+  "aid": "x1",
+  "atype": "task-analyst",
+  "tool": "Grep",
+  "tuid": "x1-2",
+  "in": {
+   "pattern": "stamp"
+  }
+ },
+ {
+  "t": 107,
+  "ev": "PreToolUse",
+  "aid": "x1",
+  "atype": "task-analyst",
+  "tool": "Write",
+  "tuid": "x1-3",
+  "in": {
+   "file": "docs/tasks/DEMO-42/spec.md"
+  }
+ },
+ {
+  "t": 140,
+  "ev": "PreToolUse",
+  "aid": "x1",
+  "atype": "task-analyst",
+  "tool": "Write",
+  "tuid": "x1-4",
+  "in": {
+   "file": "docs/tasks/DEMO-42/plan.md"
+  }
+ },
+ {
+  "t": 175,
+  "ev": "SubagentStop",
+  "aid": "x1",
+  "atype": "task-analyst",
+  "msg": "task-analyst finished; handoff entry appended."
+ },
+ {
+  "t": 176,
+  "ev": "PostToolUse",
+  "tool": "Agent",
+  "tuid": "a1",
+  "out": {
+   "text": "task-analyst: done, see handoff.md",
+   "totalTokens": 40000,
+   "totalDurationMs": 168000
+  }
+ },
+ {
+  "t": 178,
+  "ev": "Stage",
+  "task": "DEMO-42",
+  "stage": "analysis",
+  "status": "gate",
+  "note": "waiting for plan approval"
+ },
+ {
+  "t": 240,
+  "ev": "UserPromptSubmit",
+  "prompt": "plan looks good, continue"
+ },
+ {
+  "t": 242,
+  "ev": "Stage",
+  "task": "DEMO-42",
+  "stage": "analysis",
+  "status": "done"
+ },
+ {
+  "t": 243,
+  "ev": "Stage",
+  "task": "DEMO-42",
+  "stage": "architecture",
+  "status": "start"
+ },
+ {
+  "t": 245,
+  "ev": "PreToolUse",
+  "tool": "Agent",
+  "tuid": "a2",
+  "task": "DEMO-42",
+  "in": {
+   "agent": "architect",
+   "desc": "Scaffold stamps module",
+   "prompt": "Task `DEMO-42`. Do plan items for architect. Read spec.md, plan.md and handoff.md in docs/tasks/DEMO-42/ first and append your handoff entry when done."
+  }
+ },
+ {
+  "t": 246,
+  "ev": "SubagentStart",
+  "aid": "x2",
+  "atype": "architect"
+ },
+ {
+  "t": 247,
+  "ev": "PreToolUse",
+  "aid": "x2",
+  "atype": "architect",
+  "tool": "Read",
+  "tuid": "x2-0",
+  "in": {
+   "file": "docs/tasks/DEMO-42/plan.md"
+  }
+ },
+ {
+  "t": 285,
+  "ev": "PreToolUse",
+  "aid": "x2",
+  "atype": "architect",
+  "tool": "Bash",
+  "tuid": "x2-1",
+  "in": {
+   "cmd": "flutter pub add flutter_bloc equatable"
+  }
+ },
+ {
+  "t": 324,
+  "ev": "PreToolUse",
+  "aid": "x2",
+  "atype": "architect",
+  "tool": "Write",
+  "tuid": "x2-2",
+  "in": {
+   "file": "lib/features/stamps/README.md"
+  }
+ },
+ {
+  "t": 363,
+  "ev": "PreToolUse",
+  "aid": "x2",
+  "atype": "architect",
+  "tool": "Write",
+  "tuid": "x2-3",
+  "in": {
+   "file": "lib/features/stamps/domain/repositories/stamp_repository.dart"
+  }
+ },
+ {
+  "t": 401,
+  "ev": "PreToolUse",
+  "aid": "x2",
+  "atype": "architect",
+  "tool": "Edit",
+  "tuid": "x2-4",
+  "in": {
+   "file": "lib/app/router.dart"
+  }
+ },
+ {
+  "t": 440,
+  "ev": "PreToolUse",
+  "aid": "x2",
+  "atype": "architect",
+  "tool": "Edit",
+  "tuid": "x2-5",
+  "in": {
+   "file": "lib/app/di.dart"
+  }
+ },
+ {
+  "t": 479,
+  "ev": "PreToolUse",
+  "aid": "x2",
+  "atype": "architect",
+  "tool": "Bash",
+  "tuid": "x2-6",
+  "in": {
+   "cmd": "flutter analyze"
+  }
+ },
+ {
+  "t": 520,
+  "ev": "SubagentStop",
+  "aid": "x2",
+  "atype": "architect",
+  "msg": "architect finished; handoff entry appended."
+ },
+ {
+  "t": 520,
+  "ev": "QualityGate",
+  "aid": "x2",
+  "atype": "architect",
+  "result": "passed",
+  "attempt": 0
+ },
+ {
+  "t": 521,
+  "ev": "PostToolUse",
+  "tool": "Agent",
+  "tuid": "a2",
+  "out": {
+   "text": "architect: done, see handoff.md",
+   "totalTokens": 40000,
+   "totalDurationMs": 275000
+  }
+ },
+ {
+  "t": 522,
+  "ev": "Stage",
+  "task": "DEMO-42",
+  "stage": "architecture",
+  "status": "done"
+ },
+ {
+  "t": 523,
+  "ev": "Checkpoint",
+  "task": "DEMO-42",
+  "stage": "architecture",
+  "sha": "a1b2c3d",
+  "files": 6,
+  "subject": "feat(stamps): feature module skeleton [DEMO-42]"
+ },
+ {
+  "t": 525,
+  "ev": "Stage",
+  "task": "DEMO-42",
+  "stage": "implementation",
+  "status": "start",
+  "note": "API \u2192 LOGIC \u2192 UI"
+ },
+ {
+  "t": 530,
+  "ev": "PreToolUse",
+  "tool": "Agent",
+  "tuid": "a3",
+  "task": "DEMO-42",
+  "in": {
+   "agent": "api-developer",
+   "desc": "Stamp data layer",
+   "prompt": "Task `DEMO-42`. Do plan items for api-developer. Read spec.md, plan.md and handoff.md in docs/tasks/DEMO-42/ first and append your handoff entry when done."
+  }
+ },
+ {
+  "t": 531,
+  "ev": "SubagentStart",
+  "aid": "x3",
+  "atype": "api-developer"
+ },
+ {
+  "t": 532,
+  "ev": "PreToolUse",
+  "aid": "x3",
+  "atype": "api-developer",
+  "tool": "Read",
+  "tuid": "x3-0",
+  "in": {
+   "file": "docs/tasks/DEMO-42/handoff.md"
+  }
+ },
+ {
+  "t": 584,
+  "ev": "PreToolUse",
+  "aid": "x3",
+  "atype": "api-developer",
+  "tool": "Write",
+  "tuid": "x3-1",
+  "in": {
+   "file": "lib/features/stamps/data/datasources/stamp_api.dart"
+  }
+ },
+ {
+  "t": 636,
+  "ev": "PreToolUse",
+  "aid": "x3",
+  "atype": "api-developer",
+  "tool": "Write",
+  "tuid": "x3-2",
+  "in": {
+   "file": "lib/features/stamps/data/models/stamp_card_dto.dart"
+  }
+ },
+ {
+  "t": 688,
+  "ev": "PreToolUse",
+  "aid": "x3",
+  "atype": "api-developer",
+  "tool": "Bash",
+  "tuid": "x3-3",
+  "in": {
+   "cmd": "dart run build_runner build --delete-conflicting-outputs"
+  }
+ },
+ {
+  "t": 741,
+  "ev": "PreToolUse",
+  "aid": "x3",
+  "atype": "api-developer",
+  "tool": "Write",
+  "tuid": "x3-4",
+  "in": {
+   "file": "lib/features/stamps/data/repositories/stamp_repository_impl.dart"
+  }
+ },
+ {
+  "t": 793,
+  "ev": "PreToolUse",
+  "aid": "x3",
+  "atype": "api-developer",
+  "tool": "Write",
+  "tuid": "x3-5",
+  "in": {
+   "file": "test/features/stamps/data/stamp_repository_impl_test.dart"
+  }
+ },
+ {
+  "t": 845,
+  "ev": "PreToolUse",
+  "aid": "x3",
+  "atype": "api-developer",
+  "tool": "Bash",
+  "tuid": "x3-6",
+  "in": {
+   "cmd": "flutter test test/features/stamps/data"
+  }
+ },
+ {
+  "t": 900,
+  "ev": "SubagentStop",
+  "aid": "x3",
+  "atype": "api-developer",
+  "msg": "api-developer finished; handoff entry appended."
+ },
+ {
+  "t": 900,
+  "ev": "QualityGate",
+  "aid": "x3",
+  "atype": "api-developer",
+  "result": "passed",
+  "attempt": 0
+ },
+ {
+  "t": 901,
+  "ev": "PostToolUse",
+  "tool": "Agent",
+  "tuid": "a3",
+  "out": {
+   "text": "api-developer: done, see handoff.md",
+   "totalTokens": 40000,
+   "totalDurationMs": 370000
+  }
+ },
+ {
+  "t": 905,
+  "ev": "PreToolUse",
+  "tool": "Agent",
+  "tuid": "a4",
+  "task": "DEMO-42",
+  "in": {
+   "agent": "logic-developer",
+   "desc": "StampCardCubit",
+   "prompt": "Task `DEMO-42`. Do plan items for logic-developer. Read spec.md, plan.md and handoff.md in docs/tasks/DEMO-42/ first and append your handoff entry when done."
+  }
+ },
+ {
+  "t": 906,
+  "ev": "SubagentStart",
+  "aid": "x4",
+  "atype": "logic-developer"
+ },
+ {
+  "t": 907,
+  "ev": "PreToolUse",
+  "aid": "x4",
+  "atype": "logic-developer",
+  "tool": "Read",
+  "tuid": "x4-0",
+  "in": {
+   "file": "docs/tasks/DEMO-42/handoff.md"
+  }
+ },
+ {
+  "t": 983,
+  "ev": "PreToolUse",
+  "aid": "x4",
+  "atype": "logic-developer",
+  "tool": "Write",
+  "tuid": "x4-1",
+  "in": {
+   "file": "lib/features/stamps/presentation/cubit/stamp_card_state.dart"
+  }
+ },
+ {
+  "t": 1059,
+  "ev": "PreToolUse",
+  "aid": "x4",
+  "atype": "logic-developer",
+  "tool": "Write",
+  "tuid": "x4-2",
+  "in": {
+   "file": "lib/features/stamps/presentation/cubit/stamp_card_cubit.dart"
+  }
+ },
+ {
+  "t": 1135,
+  "ev": "PreToolUse",
+  "aid": "x4",
+  "atype": "logic-developer",
+  "tool": "Write",
+  "tuid": "x4-3",
+  "in": {
+   "file": "test/features/stamps/presentation/cubit/stamp_card_cubit_test.dart"
+  }
+ },
+ {
+  "t": 1211,
+  "ev": "PreToolUse",
+  "aid": "x4",
+  "atype": "logic-developer",
+  "tool": "Bash",
+  "tuid": "x4-4",
+  "in": {
+   "cmd": "flutter test test/features/stamps/presentation/cubit"
+  }
+ },
+ {
+  "t": 1240,
+  "ev": "SubagentStop",
+  "aid": "x4",
+  "atype": "logic-developer",
+  "msg": "Done."
+ },
+ {
+  "t": 1241,
+  "ev": "QualityGate",
+  "aid": "x4",
+  "atype": "logic-developer",
+  "result": "bounced",
+  "attempt": 1
+ },
+ {
+  "t": 1243,
+  "ev": "PreToolUse",
+  "aid": "x4",
+  "atype": "logic-developer",
+  "tool": "Edit",
+  "tuid": "x4-fix0",
+  "in": {
+   "file": "lib/features/stamps/presentation/cubit/stamp_card_cubit.dart"
+  }
+ },
+ {
+  "t": 1251,
+  "ev": "PreToolUse",
+  "aid": "x4",
+  "atype": "logic-developer",
+  "tool": "Bash",
+  "tuid": "x4-fix1",
+  "in": {
+   "cmd": "flutter test test/features/stamps/presentation/cubit"
+  }
+ },
+ {
+  "t": 1290,
+  "ev": "SubagentStop",
+  "aid": "x4",
+  "atype": "logic-developer",
+  "msg": "logic-developer finished; handoff entry appended."
+ },
+ {
+  "t": 1290,
+  "ev": "QualityGate",
+  "aid": "x4",
+  "atype": "logic-developer",
+  "result": "passed",
+  "attempt": 0
+ },
+ {
+  "t": 1291,
+  "ev": "PostToolUse",
+  "tool": "Agent",
+  "tuid": "a4",
+  "out": {
+   "text": "logic-developer: done, see handoff.md",
+   "totalTokens": 40000,
+   "totalDurationMs": 385000
+  }
+ },
+ {
+  "t": 1300,
+  "ev": "PreToolUse",
+  "tool": "Agent",
+  "tuid": "a5",
+  "task": "DEMO-42",
+  "in": {
+   "agent": "ui-developer",
+   "desc": "Stamp card UI",
+   "prompt": "Task `DEMO-42`. Do plan items for ui-developer. Read spec.md, plan.md and handoff.md in docs/tasks/DEMO-42/ first and append your handoff entry when done."
+  }
+ },
+ {
+  "t": 1301,
+  "ev": "SubagentStart",
+  "aid": "demo-ui",
+  "atype": "ui-developer"
+ },
+ {
+  "t": 1302,
+  "ev": "PreToolUse",
+  "aid": "demo-ui",
+  "atype": "ui-developer",
+  "tool": "Read",
+  "tuid": "demo-ui-0",
+  "in": {
+   "file": "docs/tasks/DEMO-42/handoff.md"
+  }
+ },
+ {
+  "t": 1367,
+  "ev": "PreToolUse",
+  "aid": "demo-ui",
+  "atype": "ui-developer",
+  "tool": "Write",
+  "tuid": "demo-ui-1",
+  "in": {
+   "file": "lib/features/stamps/presentation/view/stamp_card_page.dart"
+  }
+ },
+ {
+  "t": 1432,
+  "ev": "PreToolUse",
+  "aid": "demo-ui",
+  "atype": "ui-developer",
+  "tool": "Write",
+  "tuid": "demo-ui-2",
+  "in": {
+   "file": "lib/features/stamps/presentation/view/stamp_card_view.dart"
+  }
+ }
+]

@@ -8,6 +8,9 @@ user-invocable: false
 
 > Edit this file to match your team. Keep every rule checkable by a reviewer.
 
+## Flutter SDK
+If the project has `.fvmrc`, the Flutter version is pinned with FVM. A SessionStart hook puts `.fvm/flutter_sdk/bin` first on PATH, so `flutter` and `dart` in every command below are the pinned SDK. If `flutter --version` does not match `.fvmrc`, use `fvm flutter` / `fvm dart` instead. Never change the Flutter version or `.fvmrc` unless the task asks for it.
+
 ## Folder layout (feature-first)
 ```
 lib/
@@ -83,5 +86,5 @@ presentation → domain ← data. `domain/` imports only Dart and `equatable`. C
 - [ ] Every new Cubit has `bloc_test` coverage of each public method (success + failure + guard)
 - [ ] Every new repository/mapper has unit tests
 - [ ] New strings exist in every ARB file
-- [ ] `flutter test` passes
+- [ ] tests of the changed code pass (`node .claude/scripts/wf.mjs changed-tests --run`; the whole suite only on request)
 - [ ] Acceptance criteria in `docs/tasks/<TASK-ID>/spec.md` are met or listed as not done

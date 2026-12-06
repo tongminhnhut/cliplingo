@@ -102,7 +102,7 @@
   "@errorClipNotFound": {
     "description": "Shown when no clip path was given or the clip file no longer exists."
   },
-  "errorClipTooLargeToTranscribe": "This clip is too large to transcribe. Clips can be up to 25 MB.",
+  "errorClipTooLargeToTranscribe": "The upload exceeds the 25 MB transcription limit.",
   "@errorClipTooLargeToTranscribe": {
     "description": "Shown when the clip is over the transcription provider's 25 MB upload limit."
   },
@@ -162,6 +162,10 @@
   "@lessonNoNewWords": {
     "description": "Shown in the vocabulary section when generation succeeds with zero vocabulary entries."
   },
+  "lessonSceneTransformTitle": "A different take on this scene",
+  "@lessonSceneTransformTitle": {
+    "description": "Title of the card showing the AI-reimagined (transformative) scene caption. The caption body itself is always Vietnamese, this title follows the UI locale (TASK-007 FR6, FR8)."
+  },
   "lessonVideoUnavailable": "Video unavailable",
   "@lessonVideoUnavailable": {
     "description": "Shown instead of the player when the clip path is missing or cannot be decoded."
@@ -173,5 +177,59 @@
   "lessonPause": "Pause",
   "@lessonPause": {
     "description": "Semantic label / tooltip of the Lesson video's pause button."
+  },
+  "videoSeekBack": "Back 10 seconds",
+  "@videoSeekBack": {
+    "description": "Semantic label / tooltip of the seek-back-10s button on the Import and Lesson video controls."
+  },
+  "videoSeekForward": "Forward 10 seconds",
+  "@videoSeekForward": {
+    "description": "Semantic label / tooltip of the seek-forward-10s button on the Import and Lesson video controls."
+  },
+  "videoSeekBackIndicator": "−10s",
+  "@videoSeekBackIndicator": {
+    "description": "Double-tap feedback text shown on the left half of the video frame when seeking back 10 seconds."
+  },
+  "videoSeekForwardIndicator": "+10s",
+  "@videoSeekForwardIndicator": {
+    "description": "Double-tap feedback text shown on the right half of the video frame when seeking forward 10 seconds."
+  },
+  "homeEmptyMessage": "Words from your lessons will appear here, grouped by day.",
+  "@homeEmptyMessage": {
+    "description": "Home screen empty state message shown when there are no learned words yet."
+  },
+  "homeToday": "Today",
+  "@homeToday": {
+    "description": "Day-section header for today's learned words on the Home screen."
+  },
+  "homeYesterday": "Yesterday",
+  "@homeYesterday": {
+    "description": "Day-section header for yesterday's learned words on the Home screen."
+  },
+  "lessonPreparingAudio": "Preparing audio…",
+  "lessonUploading": "Uploading audio…",
+  "lessonUploadingProgress": "Uploading audio… {percent}%",
+  "errorSavedLessonNotFound": "This lesson is no longer available.",
+  "@errorSavedLessonNotFound": {
+    "description": "Shown on the Lesson screen, with no retry, when a saved-lesson id no longer exists (TASK-006 FR18)."
+  },
+  "errorLocalStorage": "Couldn’t read saved lessons.",
+  "@errorLocalStorage": {
+    "description": "Shown when the local lesson database cannot be opened or read, e.g. on Home (TASK-006 AC24)."
+  },
+  "homeOpenLesson": "Open lesson {title}",
+  "@lessonUploadingProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "@homeOpenLesson": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   }
 }

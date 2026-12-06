@@ -1,6 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:cliplingo/core/l10n/l10n.dart';
+import 'package:cliplingo/core/widgets/video/double_tap_seek_layer.dart';
+import 'package:cliplingo/core/widgets/video/fixed_aspect_video_frame.dart';
+import 'package:cliplingo/core/widgets/video/video_seek.dart';
 import 'package:cliplingo/features/clip_import/domain/entities/imported_clip.dart';
 import 'package:cliplingo/features/clip_import/presentation/widgets/clip_playback_controls.dart';
 import 'package:flutter/material.dart';
@@ -115,11 +119,21 @@ class ClipPreviewPlayerState extends State<ClipPreviewPlayer>
         if (!value.isInitialized) {
           return const Center(child: CircularProgressIndicator());
         }
+        // The frame takes ~25% of the viewport height, per FR9/AC15.
+        final frameHeight = MediaQuery.sizeOf(context).height * 0.25;
+        final l10n = context.l10n;
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AspectRatio(
-              aspectRatio: value.aspectRatio,
+            FixedAspectVideoFrame(
+              videoSize: value.size,
+              height: frameHeight,
+              overlay: DoubleTapSeekLayer(
+                onSeek: (delta) => unawaited(seekBy(_controller, delta)),
+                backLabel: l10n.videoSeekBackIndicator,
+                forwardLabel: l10n.videoSeekForwardIndicator,
+                child: const SizedBox.expand(),
+              ),
               child: VideoPlayer(_controller),
             ),
             ClipPlaybackControls(controller: _controller, value: value),

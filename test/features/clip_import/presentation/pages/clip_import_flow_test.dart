@@ -16,6 +16,7 @@
 import 'package:cliplingo/app/app_routes.dart';
 import 'package:cliplingo/app/di.dart';
 import 'package:cliplingo/core/cancellation/cancellation_signal.dart';
+import 'package:cliplingo/core/error/failure.dart';
 import 'package:cliplingo/core/error/result.dart';
 import 'package:cliplingo/core/widgets/empty_view.dart';
 import 'package:cliplingo/features/clip_import/domain/entities/imported_clip.dart';
@@ -25,8 +26,10 @@ import 'package:cliplingo/features/clip_import/presentation/widgets/clip_import_
 import 'package:cliplingo/features/clip_import/presentation/widgets/clip_playback_controls.dart';
 import 'package:cliplingo/features/clip_import/presentation/widgets/clip_preview_player.dart';
 import 'package:cliplingo/features/lesson/domain/entities/clip_lesson.dart';
+import 'package:cliplingo/features/lesson/domain/entities/lesson_source.dart';
 import 'package:cliplingo/features/lesson/domain/entities/timed_transcript.dart';
 import 'package:cliplingo/features/lesson/domain/repositories/lesson_repository.dart';
+import 'package:cliplingo/features/lesson/domain/repositories/saved_lesson_repository.dart';
 import 'package:cliplingo/features/lesson/domain/repositories/transcription_repository.dart';
 import 'package:cliplingo/features/lesson/presentation/cubit/lesson_cubit.dart';
 import 'package:cliplingo/features/lesson/presentation/pages/lesson_page.dart';
@@ -102,6 +105,7 @@ class _StubTranscriptionRepository implements TranscriptionRepository {
   Future<Result<TimedTranscript>> transcribe(
     String clipPath, {
     CancellationSignal? cancellation,
+    void Function(TranscriptionProgress)? onProgress,
   }) async => const Ok(TimedTranscript(segments: []));
 }
 
@@ -113,6 +117,12 @@ class _StubLessonRepository implements LessonRepository {
     List<TranscriptSegment> segments, {
     CancellationSignal? cancellation,
   }) async => const Ok(ClipLesson(lines: [], vocabulary: []));
+}
+
+class _StubSavedLessons extends Fake implements SavedLessonRepository {
+  @override
+  Future<Result<String>> fingerprintOf(String clipPath) async =>
+      const Err(LocalStorageFailure());
 }
 
 void main() {
@@ -135,11 +145,12 @@ void main() {
     VideoPlayerPlatform.instance = _FakeVideoPlayerPlatform(
       withinLimitDuration,
     );
-    getIt.registerFactoryParam<LessonCubit, String?, void>(
-      (clipPath, _) => LessonCubit(
+    getIt.registerFactoryParam<LessonCubit, LessonSource, void>(
+      (source, _) => LessonCubit(
         transcriptionRepository: _StubTranscriptionRepository(),
         lessonRepository: _StubLessonRepository(),
-        clipPath: clipPath,
+        source: source,
+        savedLessonRepository: _StubSavedLessons(),
       ),
     );
   });
@@ -162,8 +173,15 @@ void main() {
       ),
       GoRoute(
         path: AppRoutes.clipLesson,
-        builder: (context, state) =>
-            LessonPage(clipPath: (state.extra as ImportedClip?)?.path),
+        builder: (context, state) {
+          final clip = state.extra as ImportedClip?;
+          return LessonPage(
+            source: ImportedClipSource(
+              clipPath: clip?.path,
+              displayName: clip?.name ?? '',
+            ),
+          );
+        },
       ),
     ],
   );
@@ -228,8 +246,8 @@ void main() {
 
       expect(find.byType(LessonPage), findsOneWidget);
       expect(
-        tester.widget<LessonPage>(find.byType(LessonPage)).clipPath,
-        clipA.path,
+        tester.widget<LessonPage>(find.byType(LessonPage)).source,
+        ImportedClipSource(clipPath: clipA.path, displayName: clipA.name),
       );
 
       // AC13: going back shows the Import screen with the same clip still
@@ -249,8 +267,8 @@ void main() {
 
       expect(find.byType(LessonPage), findsOneWidget);
       expect(
-        tester.widget<LessonPage>(find.byType(LessonPage)).clipPath,
-        clipA.path,
+        tester.widget<LessonPage>(find.byType(LessonPage)).source,
+        ImportedClipSource(clipPath: clipA.path, displayName: clipA.name),
       );
     },
   );

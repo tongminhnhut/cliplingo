@@ -20,6 +20,7 @@ Subagents cannot see each other's conversations. They share state through files 
 2. Read `spec.md`, `plan.md` and the **whole** `handoff.md` (create it with a `# Handoff — <TASK-ID>` heading if it does not exist).
 3. Use the contracts other agents left (repository signatures, Cubit API, State fields). Do not re-derive them from code if a contract exists; if code and contract disagree, trust the code and note the mismatch.
 4. Set your plan items' Status to `IN PROGRESS`.
+5. If your prompt says you run in parallel with another agent, do not edit the shared registration files (`lib/app/di.dart`, `lib/app/router.dart`, `lib/l10n/arb/*.arb`, `pubspec.yaml`). List the exact registrations, routes, ARB keys or packages you need under **Notes** instead; the orchestrator has one agent apply them afterwards.
 
 ## When you finish
 1. Set each of your plan items' Status to `DONE`, `PARTIAL` or `BLOCKED`.

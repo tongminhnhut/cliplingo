@@ -11,6 +11,7 @@ import 'package:cliplingo/features/lesson/domain/entities/clip_lesson.dart';
 import 'package:cliplingo/features/lesson/domain/entities/transcript_segment.dart';
 import 'package:cliplingo/features/lesson/domain/repositories/lesson_repository.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:logger/logger.dart';
 
@@ -51,10 +52,12 @@ class LessonRepositoryImpl implements LessonRepository {
     unawaited(cancelSubscription);
 
     return _guard(() async {
+      final timer = Stopwatch()..start();
       final response = await _api.generate(
         segments,
         cancelToken: cancelToken,
       );
+      if (kDebugMode) _logger.d('lessonMs=${timer.elapsedMilliseconds}');
       final choices = response.choices;
       final choice = (choices == null || choices.isEmpty)
           ? null

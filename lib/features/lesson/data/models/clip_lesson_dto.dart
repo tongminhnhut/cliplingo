@@ -9,13 +9,17 @@ part 'clip_lesson_dto.g.dart';
 /// validated, cleaned and merged in [ClipLessonDtoMapper.toEntity].
 @JsonSerializable(createToJson: false)
 class ClipLessonDto {
-  const ClipLessonDto({this.segments, this.vocabulary});
+  const ClipLessonDto({this.segments, this.vocabulary, this.sceneTransform});
 
   factory ClipLessonDto.fromJson(Map<String, dynamic> json) =>
       _$ClipLessonDtoFromJson(json);
 
   final List<SegmentLessonDto>? segments;
   final List<VocabEntryDto>? vocabulary;
+
+  /// Transformative reframing caption (TASK-007 spec FR1/FR2); cleaned in
+  /// [ClipLessonDtoMapper.toEntity] (FR3).
+  final String? sceneTransform;
 }
 
 /// The AI's pinyin and translation for the input segment with this [id]
@@ -65,7 +69,11 @@ extension ClipLessonDtoMapper on ClipLessonDto {
       for (final segment in source) _lineFor(segment, byId[segment.index]),
     ];
 
-    return ClipLesson(lines: lines, vocabulary: cleanVocabulary());
+    return ClipLesson(
+      lines: lines,
+      vocabulary: cleanVocabulary(),
+      sceneTransform: sceneTransform?.trim() ?? '',
+    );
   }
 
   static LessonLine _lineFor(TranscriptSegment segment, SegmentLessonDto? dto) {

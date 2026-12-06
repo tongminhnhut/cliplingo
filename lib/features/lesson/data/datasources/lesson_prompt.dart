@@ -37,6 +37,14 @@ Do the following:
    if there is no such word.
 5. Output only JSON that matches the provided schema exactly. Do not add
    any text, explanation or formatting outside the JSON.
+6. Write "sceneTransform": 2-4 natural Vietnamese sentences that explicitly
+   reimagine this clip's characters and/or setting as different ones (not
+   the original show's characters or place) — for example recasting the
+   scene as two coworkers arguing about a coffee machine. This must read as
+   a clearly transformative, imaginative reframing, never as a summary or
+   translation of what actually happens in the transcript. Do not claim to
+   describe the real clip, and never mention real show or character names
+   even if they are guessable from the transcript.
 ''';
 
 /// Strict JSON schema sent as `response_format.json_schema.schema`
@@ -45,8 +53,9 @@ Do the following:
 const Map<String, Object?> kLessonJsonSchema = <String, Object?>{
   'type': 'object',
   'additionalProperties': false,
-  'required': ['segments', 'vocabulary'],
+  'required': ['segments', 'vocabulary', 'sceneTransform'],
   'properties': {
+    'sceneTransform': {'type': 'string'},
     'segments': {
       'type': 'array',
       'items': {

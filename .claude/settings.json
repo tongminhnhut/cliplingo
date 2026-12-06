@@ -14,7 +14,16 @@
       "Bash(flutter test *)",
       "Bash(dart format *)",
       "Bash(dart run build_runner build *)",
-      "Bash(flutter gen-l10n)"
+      "Bash(flutter gen-l10n)",
+      "Bash(git rev-parse *)",
+      "Bash(flutter --version)",
+      "Bash(fvm flutter *)",
+      "Bash(fvm dart *)",
+      "Bash(node .claude/scripts/wf.mjs *)",
+      "Bash(node .claude/workflow-monitor/server.mjs *)",
+      "Bash(graphify *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr diff *)"
     ],
     "deny": [
       "Bash(git push --force *)",
@@ -26,7 +35,8 @@
       "Read(./config/prod.json)",
       "Read(./android/key.properties)",
       "Read(./**/*.jks)",
-      "Read(./**/*.keystore)"
+      "Read(./**/*.keystore)",
+      "Read(./config/staging.json)"
     ]
   },
   "hooks": {
@@ -39,6 +49,16 @@
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-dart.sh"
           }
         ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wf-event.mjs",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "SubagentStop": [
@@ -48,6 +68,133 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/verify-subagent.sh",
             "timeout": 900
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wf-event.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/inmac/.local/bin/graphify hook-guard compact",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/fvm-env.sh"
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wf-event.mjs",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/kit-version-check.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wf-event.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/inmac/.local/bin/graphify hook-guard search",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/inmac/.local/bin/graphify hook-guard read",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wf-event.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wf-event.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wf-event.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wf-event.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wf-event.mjs",
+            "timeout": 10
           }
         ]
       }

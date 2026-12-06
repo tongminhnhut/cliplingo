@@ -56,3 +56,19 @@ app.*.map.json
 
 # Subagent timeline (local hook log)
 docs/tasks/agent-timeline.log
+
+# flutter-claude-kit
+.dev-workflow/
+.fvm/
+.claude/settings.local.json
+.claude/.kit-backup/
+.env
+.env.*
+config/staging.json
+config/prod.json
+android/key.properties
+*.jks
+*.keystore
+
+# graphify (rebuilt locally with `graphify update .`)
+graphify-out/

@@ -110,3 +110,11 @@ final class LessonGenerationFailure extends Failure {
 final class UnknownFailure extends Failure {
   const UnknownFailure();
 }
+
+final class SavedLessonNotFoundFailure extends Failure {
+  const SavedLessonNotFoundFailure();
+}
+
+final class LocalStorageFailure extends Failure {
+  const LocalStorageFailure();
+}

@@ -18,7 +18,7 @@ Folder layout and rules are in the `project-conventions` skill. This skill is th
 5. Add `config/dev.json`, `config/staging.json`, `config/prod.json` (+ `config/example.json` committed; real prod values git-ignored).
 6. Configure `analysis_options.yaml` with the chosen lint package; exclude `**/*.g.dart`, `**/*.freezed.dart`.
 7. Add `test/helpers/pump_app.dart` (see the `unit-testing` skill).
-8. Run: `flutter pub get` → `flutter gen-l10n` → `dart run build_runner build --delete-conflicting-outputs` → `flutter analyze` → `flutter test`.
+8. Run: `flutter pub get` → `flutter gen-l10n` → `dart run build_runner build --delete-conflicting-outputs` → `flutter analyze` → tests of what you added only.
 9. Write ADR `docs/adr/0001-flutter-architecture.md`.
 
 ## B. New feature module — checklist

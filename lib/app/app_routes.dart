@@ -5,17 +5,22 @@
 /// the pages, so keeping the constants here avoids a page <-> router
 /// import cycle while keeping a single source of truth.
 abstract final class AppRoutes {
-  /// Import clip screen (start screen).
-  static const importClip = '/';
+  /// Home screen (start screen, TASK-005 FR4): learned words by day and a
+  /// pinned "Choose a clip" button.
+  static const home = '/';
 
-  /// Study screen (`LessonPage`), opened when a clip is confirmed on the
-  /// Import screen. `extra` is the confirmed `ImportedClip`; a plain
-  /// `String` path is also accepted. `router.dart` maps it to
-  /// `LessonPage.clipPath` (null when `extra` is missing, e.g. after a
-  /// deep link or state restoration).
+  /// Opens a previously saved lesson from Home.
+  static const savedLesson = '/lesson/:id';
+  static String savedLessonPath(int id) => '/lesson/$id';
+
+  /// Import clip screen. Pushed from [home]; it opens the system picker on
+  /// arrival (`ClipImportPage(autoPick: true)`, TASK-005 FR8).
+  static const importClip = '/clip';
+
+  /// Opens a lesson from an imported clip or a local file path.
   static const clipLesson = '/clip/lesson';
 
   /// [clipLesson] relative to its parent route ([importClip]), as
   /// `GoRoute` sub-routes require.
-  static const clipLessonSegment = 'clip/lesson';
+  static const clipLessonSegment = 'lesson';
 }
