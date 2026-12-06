@@ -128,3 +128,37 @@ Read `state.sceneTransform` only meaningfully once `state.status == LessonStatus
 **Notes for next agent (manual verification, plan item #7):** The card only ever shows when `state.sceneTransform.isNotEmpty`, which per logic-developer's entry is only true once `status == ready` with a non-blank model/saved value — covers AC1 (shown), AC2/AC3 (blank/missing → not shown, no card), AC4 (saved pre-task lesson → `null` → cubit maps to `''` → not shown). No manual check was done here for text-scale 2.0/landscape layout, real-clip tone (R3), or the v1→v2 migration against a real DB file — those remain plan item #7's job, assigned to "principal developer / ui-developer" but out of scope for this item (#5) as scoped by the orchestrator.
 
 **Blockers / questions:** none.
+
+## 4. code-reviewer — 2026-12-06 17:00
+**Status:** DONE (review round 1)
+**Plan items:** none (review of items #1-#5)
+**Files changed:**
+- `docs/tasks/TASK-007/reviews/round-1.md` (new)
+- `docs/tasks/TASK-007/review.md` (new, copy of round-1 with `Round: 1` line)
+
+**Review verdict:** APPROVE WITH COMMENTS. No blockers. `flutter analyze` clean, `dart format` clean, full suite 102/102 passing, all 8 acceptance criteria verified against the diff.
+
+**Findings for the next agent:**
+- **MAJOR — owner: task-analyst (or whichever agent writes ADR docs) — `docs/adr/0009-transformative-scene-caption.md` was never created.** Spec's "Affected code" table and Risk R1 call for this ADR specifically to record the non-legal-advice caveat ("so it is not read later as a legal sign-off") plus the interpretation-#1-over-#2/#3 decision and the v1→v2 migration. It fell through the cracks: plan.md's work-item table has no row for it, and none of the three handoff entries mention it. Docs-only fix, no code changes needed.
+- **MINOR (optional) — owner: api-developer, if picked up** — `kLessonJsonSchema`'s `properties` map lists `sceneTransform` first while `required` and the prompt's point 6 treat it last; purely cosmetic, no functional effect, fix or leave at author's discretion.
+- Observation (not a finding, no owner needed): the caption's "transformative" status rests entirely on LLM instruction-following with no server-side check that it actually reframes vs. restates the scene, and the video/audio bytes are unchanged regardless — a lightweight product-level gesture rather than a mechanism that changes what is distributed. Already caveated by spec R1/A4; recorded here for whoever reads this later.
+
+**Blockers / questions:** none — the MAJOR finding does not block merge functionally (docs-only), but should be closed out before this task is considered fully done per the spec's own "Affected code" table.
+
+## 5. architect — 2026-12-06 18:00
+**Status:** DONE
+**Plan items:** #8 (new row added to plan.md for this fix)
+**Files changed:**
+- `docs/adr/0009-transformative-scene-caption.md` (new) — records: interpretation #1 (text-only caption on the existing lesson LLM call) chosen over #2 (AI-generated replacement visuals) and #3 (AI-generated static illustration), and why (fits ADR-0004's existing architecture, no new provider/cost, matches the user's own wording "thêm mô tả"); the explicit non-legal-advice caveat from spec R1 (a transformative caption is a product-level signal, not a legal determination that the app's reuse of source clips is copyright-safe); and the schema v1→v2 migration (nullable `sceneTransform` column via `stepByStep`/`addColumn`, no data loss, matching ADR-0008 §2's conventions). Follows the existing ADR format (Date/Status/Task, Context, Decision, Consequences, Alternatives considered) used in 0001–0008.
+- `docs/tasks/TASK-007/plan.md` — added work item #8 (DOCS, owner architect, Status DONE) recording this ADR fix, since the original plan had no row for it (the root cause review.md identified).
+- `docs/tasks/TASK-007/handoff.md` — this entry.
+
+No `lib/` code was touched, per the task scope (docs-only fix).
+
+**Checks:**
+- `flutter analyze` → No issues found
+- `node .claude/scripts/wf.mjs changed-tests --run` → All tests passed (52 relevant tests; no code changed, so this only confirms nothing regressed from the docs-only edit)
+
+**Notes for next agent:** ADR-0009 is now in place; code-reviewer's round-1 MAJOR finding is closed. The MINOR (optional) finding — `kLessonJsonSchema` `properties` key order vs. `required`/prompt order — is still open and unaddressed; cosmetic only, left at the next agent's/PO's discretion per review.md. Plan item #7 (manual verification pass) is still `TODO` and unrelated to this fix.
+
+**Blockers / questions:** none.

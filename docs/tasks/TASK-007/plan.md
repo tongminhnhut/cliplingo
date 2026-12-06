@@ -12,6 +12,7 @@
 | 5 | UI | New `lesson_scene_transform_card.dart` (`GlassCard`, not rendered when `state.sceneTransform.isEmpty`, FR7). Insert it in `lesson_page.dart` between the video and `lesson_script_view.dart` (FR6). New ARB keys (card title) in `app_en.arb`/`app_vi.arb` (FR8). No overflow at text scale 2.0 (NFR4) | ui-developer | 4 (interface: `LessonState.sceneTransform`) | yes (against the state shape agreed in "Interfaces" below, once item 1's DTO/entity field name is fixed) | AC1, AC2, AC4, AC7 | DONE |
 | 6 | — | **Dropped (Q5 resolved: no).** Would have been new unit/bloc tests. Reference fixes to existing tests (if any break) are done by whichever agent's change breaks them, same precedent as TASK-002–006 | – | – | – | – | DROPPED |
 | 7 | — | Manual verification pass: run 2–3 real clips through the full pipeline, read the generated `sceneTransform` text for tone (R3 — does it actually reframe characters/setting, or does it just restate the scene?), verify the v1→v2 migration against an existing TASK-006 DB file, verify localization and text-scale 2.0 layout, screenshot for PO sign-off | principal developer / ui-developer | 1–5 | no | AC1, AC2, AC3, AC4, AC6, AC7 | TODO |
+| 8 | DOCS | Write `docs/adr/0009-transformative-scene-caption.md` (interpretation #1 over #2/#3, non-legal-advice caveat per R1, schema v1→v2 migration) — missed during items 1–5, flagged MAJOR by code-reviewer round 1 | architect | 1–5 | no | — (R1 record) | DONE |
 
 Status values: `TODO` · `IN PROGRESS` · `DONE` · `PARTIAL` · `BLOCKED`. Each agent updates only its own rows.
 
