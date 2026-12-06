@@ -61,7 +61,7 @@ Subagent **không nhìn thấy hội thoại của nhau**. Bộ kit dùng 3 cơ 
 | Cơ chế | Ở đâu | Vai trò |
 |---|---|---|
 | **Bảng bàn giao** (handoff) | `docs/tasks/<ID>/handoff.md` + cột Status trong `plan.md` | Mỗi agent đọc toàn bộ file trước khi làm, ghi thêm 1 mục khi xong: file đã sửa, **chữ ký hàm/State mà agent sau cần dùng**, kết quả test, câu hỏi bị chặn. Skill `handoff-protocol` được nạp sẵn vào cả 8 agent. |
-| **Nhạc trưởng** (orchestrator) | `/dev-workflow` hoặc `scripts/ai-pipeline.sh` | Quyết định agent nào chạy tiếp, đọc handoff để kiểm tra, lặp review → sửa tối đa 2 vòng. |
+| **Nhạc trưởng** (orchestrator) | `/dev-workflow`, `/dev-review` hoặc `scripts/ai-pipeline.sh` | Quyết định agent nào chạy tiếp, đọc handoff để kiểm tra. `/dev-workflow` dừng khi app chạy trên máy ảo; `/dev-review` lặp review → sửa tối đa 2 vòng rồi tạo PR. |
 | **Cổng chất lượng** (hooks) | `.claude/settings.json` + `.claude/hooks/` | Sau mỗi lần ghi file `.dart` → tự `dart format`. Khi agent code định báo "xong" → tự chạy `flutter analyze` + test đã đổi; nếu lỗi, **agent bị giữ lại làm tiếp** (tối đa 3 lần). |
 
 ```
@@ -70,10 +70,13 @@ Subagent **không nhìn thấy hội thoại của nhau**. Bộ kit dùng 3 cơ 
  /dev-workflow ─► task-analyst ─► api-developer ─► logic-developer ─► ui-developer ─► test-engineer
    (nhạc trưởng)                     │ hook: analyze + test lỗi → làm lại │
                                      ▼
-                              code-reviewer ──REQUEST CHANGES──► agent phụ trách sửa ──► review lại (≤2 vòng)
+                          final check ──► build + mở app trên Android emulator / iOS simulator (+ ảnh chụp)
+                                     │
+                                     ▼  bạn thử app, khi muốn nộp thì gõ:
+ /dev-review ─► code-reviewer ──REQUEST CHANGES──► agent phụ trách sửa ──► review lại (≤2 vòng)
                                      │ APPROVE
                                      ▼
-                             ⏸ hỏi bạn ──► pr-creator ──► draft PR/MR
+                          final check lại (nếu có sửa) ──► pr-creator ──► push + PR trên GitHub
 ```
 
 ### 4 mức tự động — chọn theo nhu cầu
@@ -82,13 +85,13 @@ Subagent **không nhìn thấy hội thoại của nhau**. Bộ kit dùng 3 cơ 
 ```
 /dev-workflow PROJ-45 Màn hình danh sách đơn hàng, kéo để refresh, cuộn tải thêm
 ```
-Dừng hỏi bạn 2 lần: sau khi có plan, và trước khi push.
+Dừng hỏi bạn 1 lần: sau khi có plan. Kết thúc khi app đã chạy trên máy ảo; không review, không push.
 
 **Mức 2 — Trong Claude Code, bỏ qua bước duyệt plan**
 ```
 /dev-workflow PROJ-45 auto Màn hình danh sách đơn hàng...
 ```
-Chỉ dừng khi có câu hỏi chặn, khi review vẫn lỗi sau 2 vòng, và trước khi push.
+Chỉ dừng khi có câu hỏi chặn hoặc final check / máy ảo vẫn lỗi sau 2 lần sửa.
 Bị ngắt giữa chừng? Gõ lại `/dev-workflow PROJ-45` — nó đọc `plan.md`/`handoff.md` và **làm tiếp từ chỗ dở**.
 
 **Mức 3 — Chạy ngoài Claude Code bằng script (không cần ngồi canh)**
@@ -98,12 +101,13 @@ chmod +x scripts/ai-pipeline.sh       # cần 1 lần
 
 scripts/ai-pipeline.sh PROJ-45 "Màn hình danh sách đơn hàng..."   # phân tích rồi dừng
 # đọc docs/tasks/PROJ-45/plan.md, sửa nếu cần, rồi:
-STAGE=implement scripts/ai-pipeline.sh PROJ-45                    # code + test + review/sửa
+STAGE=implement scripts/ai-pipeline.sh PROJ-45                    # code + test + final check + máy ảo
+STAGE=review scripts/ai-pipeline.sh PROJ-45                       # review/sửa (nửa /dev-review, không tạo PR)
 
 AUTO=1 scripts/ai-pipeline.sh PROJ-45 "..."                       # chạy một mạch, không dừng
 ```
-Script dùng `claude -p` (chế độ không tương tác), mỗi bước lưu log JSON ở `docs/tasks/<ID>/pipeline-logs/`. Bước review trả kết quả có cấu trúc (`--json-schema`) nên script tự biết APPROVE hay REQUEST_CHANGES để lặp sửa. Script **không bao giờ push** — xong thì bạn tự xem `git diff` và gõ `/ship`.
-Tuỳ chọn: `MAX_FIX_ROUNDS=3`, `DEFAULT_BRANCH=develop`, `BUDGET_USD=5` (giới hạn chi phí mỗi lần gọi).
+Script dùng `claude -p` (chế độ không tương tác), mỗi bước lưu log JSON ở `docs/tasks/<ID>/pipeline-logs/`. Bước review trả kết quả có cấu trúc (`--json-schema`) nên script tự biết APPROVE hay REQUEST_CHANGES để lặp sửa. Script **không bao giờ push** — xong thì bạn thử app rồi gõ `/dev-review` (hoặc `/ship`) để tạo PR.
+Tuỳ chọn: `EMULATOR=0` (bỏ bước máy ảo), `MAX_FIX_ROUNDS=3`, `DEFAULT_BRANCH=develop`, `BUDGET_USD=5` (giới hạn chi phí mỗi lần gọi).
 
 **Mức 4 — Agent team: các agent nhắn tin trực tiếp và phản biện nhau (thử nghiệm)**
 ```bash
@@ -128,16 +132,16 @@ Hooks cần `jq` (`brew install jq`) và Node.js 18+; thiếu thì hook tự b�
 
 ### Theo dõi live: `/workflow-monitor`
 Gõ `/workflow-monitor` → mở `http://127.0.0.1:4317` (chỉ nghe trên máy bạn, chỉ đọc file). Trang tự cập nhật khi `/dev-workflow` chạy ở **bất kỳ** phiên Claude Code nào của project:
-- **Stages**: 8 bước của pipeline, bước đang chạy / đang chờ bạn duyệt / bị chặn.
+- **Stages**: 10 bước (7 của `/dev-workflow` + review, PR của `/dev-review` + rework của `/rework`), bước đang chạy / đang chờ bạn duyệt / bị chặn.
 - **Agents**: mỗi agent đang làm gì, model, tool vừa gọi, thời gian chạy, số lần bị quality gate bắt sửa.
 - **Coordination**: orchestrator giao việc cho ai (đường nét đứt chạy = đang chạy), và cung handoff = contract agent trước chuyển cho agent sau.
-- **Timeline**, **Plan**, **Review**, **Final check & commits**, **Handoffs** (contract từng bước), **Activity** (log từng tool call, lọc theo agent).
+- **Timeline**, **Plan**, **Final check & commits**, **Emulator** (ảnh chụp app trên từng máy ảo), **Review**, **Handoffs** (contract từng bước), **Activity** (log từng tool call, lọc theo agent).
 
 `/workflow-monitor demo` mở dữ liệu mẫu để xem thử; `/workflow-monitor stop` tắt server. Cổng đổi trong `.claude/dev-workflow.json` (`monitor.port`).
 
 ### Final check & checkpoint commits
 - Sau mỗi stage có thay đổi, orchestrator gọi `node .claude/scripts/wf.mjs checkpoint ...` → 1 commit Conventional. Script **từ chối** commit trên nhánh mặc định hoặc khi có file giống secret (`.env*`, keystore, `key.properties`, `config/prod.json`…).
-- Trước khi tạo PR: `node .claude/scripts/wf.mjs final-check <TASK-ID>` chạy pub get → codegen → gen-l10n → format → analyze → **toàn bộ** test → build debug (cấu hình trong `.claude/dev-workflow.json`, bước nào không áp dụng thì tự bỏ qua).
+- Cuối `/dev-workflow` (và lại trong `/dev-review` nếu có sửa): `node .claude/scripts/wf.mjs final-check <TASK-ID>` chạy pub get → codegen → gen-l10n → format → analyze → **chỉ test của phần đã đổi** (file `_test.dart` đổi + `test/<đường dẫn>_test.dart` của mỗi file `lib/` đổi), không build. `--no-tests` bỏ luôn test (dùng ở `/dev-workflow`), `--full` chạy cả suite + build debug. Xem danh sách test: `node .claude/scripts/wf.mjs changed-tests`. Cấu hình trong `.claude/dev-workflow.json`, bước nào không áp dụng thì tự bỏ qua.
 
 ### Nếu bạn dùng công cụ chạy nhiều phiên song song (như Orca)
 Mỗi phiên Claude Code mở trong repo (hoặc git worktree của repo) đều tự nhận `.claude/` và `CLAUDE.md`. Cách an toàn: **mỗi phiên một task, một nhánh/worktree**, mỗi phiên chạy `/dev-workflow <TASK-ID>` của riêng nó — handoff nằm trong `docs/tasks/<TASK-ID>/` nên các task không giẫm lên nhau.
@@ -217,7 +221,7 @@ scripts/ai-pipeline.sh            ← chạy pipeline không cần tương tác 
 ├── hooks/                        ← format-dart.sh, verify-subagent.sh (cổng chất lượng), fvm-env.sh, wf-event.mjs (log cho monitor)
 ├── scripts/wf.mjs                ← stage events, checkpoint commit an toàn, final check
 ├── workflow-monitor/             ← server.mjs + index.html (dashboard localhost) + demo/
-├── dev-workflow.json             ← nhánh mặc định, cổng monitor, các bước final check
+├── dev-workflow.json             ← nhánh mặc định, cổng monitor, các bước final check, máy ảo (emulator)
 ├── settings.json                 ← quyền: cho phép git đọc + flutter analyze/test/format + fvm + wf.mjs, cấm force-push, rm -rf, đọc keystore/.env
 ├── agents/
 │   ├── task-analyst.md           (opus)   phân tích task → spec + plan
@@ -239,12 +243,16 @@ scripts/ai-pipeline.sh            ← chạy pipeline không cần tương tác 
     ├── code-review/              + checklist.md (riêng cho Flutter + Cubit)
     ├── pull-request/             + pr-template.md (tự nhận GitHub/GitLab)
     ├── handoff-protocol/         giao thức bàn giao qua docs/tasks/<ID>/handoff.md (nạp sẵn cho 8 agent)
-    ├── dev-workflow/             lệnh /dev-workflow — nhạc trưởng, làm tiếp được, có chế độ auto
+    ├── dev-workflow/             lệnh /dev-workflow — phân tích → code → kiểm tra tĩnh → máy ảo (không test)
+    ├── rework/                   lệnh /rework — xử lý feedback sau khi task xong
+    ├── test-engineer/            lệnh /test-engineer — chỉ test phần đã đổi
+    ├── dev-skills/               lệnh /dev-skills — bảng tất cả lệnh
+    ├── dev-review/               lệnh /dev-review — review/sửa (≤2 vòng) → test phần đã đổi → PR GitHub
     ├── workflow-monitor/         lệnh /workflow-monitor — mở dashboard localhost
     ├── team-review/              lệnh /team-review — 3 reviewer dạng agent team
     ├── analyze-task/             lệnh /analyze-task → task-analyst
     ├── review/                   lệnh /review       → code-reviewer
-    └── ship/                     lệnh /ship         → pr-creator
+    └── dev-ship/                 lệnh /dev-ship        → pr-creator
 ```
 
 ### Luồng làm việc
@@ -255,12 +263,15 @@ scripts/ai-pipeline.sh            ← chạy pipeline không cần tương tác 
    │        ⏸ CHỜ BẠN DUYỆT PLAN
    ├─ architect (chỉ khi có item ARCH)
    ├─ api-developer ─► logic-developer ─► ui-developer   (song song nếu plan đã chốt interface)
-   ├─ test-engineer  ──► chỉ thêm test còn thiếu; bug → trả về agent phụ trách layer đó
-   ├─ code-reviewer  ──► REQUEST CHANGES → sửa → review lại (tối đa 2 vòng)
-   ├─ final check    ──► pub get, codegen, l10n, format, analyze, toàn bộ test, build debug
-   │        (sau mỗi stage: 1 checkpoint commit · mọi bước hiện live trên /workflow-monitor)
-   │        ⏸ HỎI BẠN TRƯỚC KHI PUSH
-   └─ pr-creator ────► draft PR (gh) / draft MR (glab)
+   ├─ (không chạy test: mỗi agent tự test layer của mình, hook chỉ chạy file test agent đó đổi)
+   ├─ static check   ──► pub get, codegen, l10n, format, analyze (--no-tests)
+   └─ emulator       ──► build + mở app trên Android emulator / iOS simulator, chụp màn hình
+            (sau mỗi stage: 1 checkpoint commit · mọi bước hiện live trên /workflow-monitor)
+
+/dev-review PROJ-123            ← bạn gõ khi đã thử app xong
+   ├─ code-reviewer  ──► REQUEST CHANGES → agent phụ trách sửa → review lại (tối đa 2 vòng)
+   ├─ test-engineer + final check: chỉ test phần đã đổi, không chạy cả suite, không build (+ máy ảo nếu sửa code app)
+   └─ pr-creator ────► push + PR trên GitHub (draft; thêm `ready` để mở ready-for-review, `nopr` để chỉ review)
 ```
 
 ---
@@ -286,11 +297,16 @@ Sau khi cài:
 
 | Bạn muốn | Gõ |
 |---|---|
-| Chạy trọn pipeline cho 1 task | `/dev-workflow PROJ-123 Thêm đăng nhập bằng OTP` |
+| Làm 1 task đến khi app chạy trên máy ảo | `/dev-workflow PROJ-123 Thêm đăng nhập bằng OTP` |
+| Feedback sau khi xong | `/rework PROJ-123 <feedback>` hoặc `/rework PROJ-123 <số PR>` |
+| Chỉ test phần đã đổi | `/test-engineer PROJ-123` |
+| Xem tất cả lệnh | `/dev-skills` |
+| Review + sửa + tạo PR trên GitHub | `/dev-review PROJ-123` (`ready` = PR sẵn sàng review, `nopr` = chỉ review) |
+| Chỉ chạy lại app trên máy ảo | `node .claude/scripts/wf.mjs emulator PROJ-123 [android\|ios]` |
 | Xem pipeline chạy live trên trình duyệt | `/workflow-monitor` (tắt: `/workflow-monitor stop`, xem mẫu: `/workflow-monitor demo`) |
 | Chỉ phân tích task | `/analyze-task PROJ-123 ...` |
 | Review nhánh hiện tại | `/review PROJ-123` |
-| Tạo draft PR/MR | `/ship PROJ-123 reviewer: @alice` |
+| Tạo draft PR/MR | `/dev-ship PROJ-123 reviewer: @alice` |
 | Gọi đích danh 1 agent | `@agent-ui-developer làm màn hình OrderList theo plan PROJ-123` |
 | Nói tự nhiên | "Dùng test-engineer viết test cho thư mục features/cart" |
 | Cả phiên chỉ là 1 agent | `claude --agent code-reviewer` |

@@ -14,13 +14,14 @@ Print the cheat sheet below to the user exactly as written, in Vietnamese. Do no
 
 | Lệnh | Dùng khi | Làm gì | Tốn |
 |---|---|---|---|
-| `/dev-workflow <TASK-ID> [auto] <nội dung ticket>` | Có ticket mới | Chạy cả pipeline: phân tích (Opus) → [kiến trúc] → API → LOGIC → UI → review & fix. **Dừng chờ bạn duyệt plan** (thêm `auto` để bỏ qua). **Không** chạy test đầy đủ, không tạo PR. | Cao |
-| `/rework <TASK-ID> <feedback \| số PR \| file ghi chú>` | Task đã xong, có feedback (PR comment, QA, UI lệch, bug, đổi yêu cầu) | Phân loại feedback → giao đúng agent sửa → review lại phần diff mới. Cuối cùng **hỏi bạn** có test phần đã sửa + push lên PR hiện có không. | Trung bình |
+| `/dev-workflow <TASK-ID> [auto] <nội dung ticket>` | Có ticket mới | Phân tích (Opus) → [kiến trúc] → API → LOGIC → UI → kiểm tra tĩnh (analyze) → build & mở app trên emulator/simulator. **Dừng chờ bạn duyệt plan** (thêm `auto` để bỏ qua). **Không** chạy test, không review, không tạo PR. | Cao |
+| `/dev-review <TASK-ID> [ready \| nopr]` | Đã thử app xong, muốn nộp | code-reviewer review → agent sửa (≤2 vòng) → test-engineer + **chỉ test phần đã đổi** → push + mở PR GitHub (draft; `ready` = ready-for-review; `nopr` = dừng sau review). | Cao |
+| `/rework <TASK-ID> <feedback \| số PR \| file ghi chú>` | Task đã xong, có feedback (PR comment, QA, UI lệch, bug, đổi yêu cầu) | Phân loại feedback → giao đúng agent sửa → review lại phần diff mới. Cuối cùng **hỏi bạn** có test phần đã sửa (+ chạy lại emulator nếu đổi code app) và push lên PR hiện có không. | Trung bình |
 | `/test-engineer [TASK-ID \| --since <ref>]` | Muốn test riêng, bất cứ lúc nào | Bổ sung test còn thiếu và chạy **chỉ test của phần đã đổi** (không chạy cả suite). | Thấp |
 | `/review [TASK-ID \| trọng tâm]` | Muốn review nhanh branch hiện tại | code-reviewer đọc diff so với `main`, trả finding + verdict. Chỉ đọc, không sửa code. | Thấp |
 | `/team-review [TASK-ID]` | Muốn review kỹ hơn | 3 reviewer song song (security / state / ui-tests) tranh luận rồi chốt 1 verdict. Cần `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`. | Cao |
 | `/analyze-task <TASK-ID hoặc mô tả>` | Chỉ muốn phân tích, chưa code | task-analyst viết `spec.md` + `plan.md`, không implement. | Thấp |
-| `/ship [TASK-ID, reviewer, label]` | Code đã xong, muốn tạo PR thủ công | Chạy check (analyze + test phần đã đổi), dọn commit, push, mở **draft PR**. | Thấp |
+| `/dev-ship [TASK-ID, reviewer, label]` | Muốn tạo PR thủ công, bỏ qua review/test của pipeline | Chạy check (analyze + test phần đã đổi), dọn commit, push, mở **draft PR**. | Thấp |
 | `/workflow-monitor [stop \| status \| demo]` | Muốn xem pipeline chạy | Mở dashboard http://127.0.0.1:4317 (stage, agent, handoff, hoạt động trực tiếp). | Không |
 | `/dev-skills` | Quên lệnh | In bảng này. | Không |
 
@@ -30,8 +31,9 @@ Print the cheat sheet below to the user exactly as written, in Vietnamese. Do no
 ```
 /dev-workflow TASK-010 <dán nội dung ticket>
    → duyệt plan (trả lời "ok" hoặc góp ý)
-   → agent chạy xong, đọc review.md
-   → bạn đồng ý bước "test + push" → draft PR
+   → app tự chạy trên emulator, bạn thử bằng tay
+/dev-review TASK-010
+   → review + sửa → test phần đã đổi → draft PR
 ```
 
 **2. Có feedback sau khi xong**

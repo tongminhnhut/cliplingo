@@ -16,7 +16,7 @@ const ROOT = DEMO ? path.join(HERE, 'demo') : path.resolve(args.project || path.
 const RUNTIME = path.join(DEMO ? path.join(HERE, 'demo') : ROOT, '.dev-workflow');
 const EVENTS_FILE = path.join(RUNTIME, DEMO ? 'events.demo.jsonl' : 'events.jsonl');
 const PID_FILE = path.join(RUNTIME, DEMO ? 'monitor-demo.json' : 'monitor.json');
-const STAGES = ['setup', 'analysis', 'architecture', 'implementation', 'tests', 'review', 'final-check', 'pr', 'rework'];
+const STAGES = ['setup', 'analysis', 'architecture', 'implementation', 'tests', 'final-check', 'emulator', 'review', 'pr', 'rework'];
 const PIPELINE = ['task-analyst', 'architect', 'api-developer', 'logic-developer', 'ui-developer', 'test-engineer', 'code-reviewer', 'pr-creator'];
 const TAG_OWNER = { ARCH: 'architect', API: 'api-developer', LOGIC: 'logic-developer', UI: 'ui-developer', TEST: 'test-engineer' };
 const TASK_RE = /\bTask\s+`?([A-Za-z][A-Za-z0-9]*-[A-Za-z0-9][\w.-]*)`?/;
@@ -296,6 +296,7 @@ function deriveRuns() {
   const stageEvents = [];
   const checks = [];
   const checkpoints = [];
+  const emus = [];
   const now = Date.now();
 
   const running = () => runs.filter((r) => r.status === 'running');
@@ -338,6 +339,9 @@ function deriveRuns() {
         break;
       case 'Checkpoint':
         checkpoints.push(e);
+        break;
+      case 'Emulator':
+        emus.push(e);
         break;
       case 'QualityGate': {
         const r = runFor(e);
@@ -424,7 +428,7 @@ function deriveRuns() {
       default:
         break;
     }
-    if (['PreToolUse', 'PostToolUseFailure', 'SubagentStart', 'SubagentStop', 'Stage', 'FinalCheck', 'Checkpoint', 'QualityGate', 'UserPromptSubmit'].includes(e.ev)) {
+    if (['PreToolUse', 'PostToolUseFailure', 'SubagentStart', 'SubagentStop', 'Stage', 'FinalCheck', 'Checkpoint', 'Emulator', 'QualityGate', 'UserPromptSubmit'].includes(e.ev)) {
       log.push({ ts: e.ts, ev: e.ev, who, task, text: describe(e) });
     }
   }
@@ -435,7 +439,7 @@ function deriveRuns() {
     }
     delete r.viaTool;
   }
-  return { runs, orchestrator, log: log.slice(-400), gates, stageEvents, checks, checkpoints };
+  return { runs, orchestrator, log: log.slice(-400), gates, stageEvents, checks, checkpoints, emus };
 }
 
 function describe(e) {
@@ -454,6 +458,8 @@ function describe(e) {
       return e.ok ? `final check passed (${(e.steps || []).map((s) => s.name).join(', ')})` : `final check failed at ${e.failed}`;
     case 'Checkpoint':
       return e.skipped ? `checkpoint ${e.stage}: nothing to commit` : `commit ${e.sha} — ${e.subject}`;
+    case 'Emulator':
+      return e.skipped ? `emulator ${e.platform}: skipped (${e.skipped})` : e.ok ? `app launched on ${e.device} (${e.platform})` : `emulator ${e.platform} failed${e.device ? ` on ${e.device}` : ''}`;
     case 'QualityGate':
       return e.result === 'bounced' ? `quality gate bounced ${e.atype} (attempt ${e.attempt})` : `quality gate ${e.result} for ${e.atype}`;
     case 'UserPromptSubmit':
@@ -547,7 +553,7 @@ function snapshot() {
   const d = deriveRuns();
   const tasks = listTasks();
   const known = new Set(tasks.map((t) => t.id));
-  const referenced = [...d.runs.map((r) => [r.task, r.start]), ...[...d.stageEvents, ...d.checks, ...d.checkpoints].map((e) => [e.task, e.ts])];
+  const referenced = [...d.runs.map((r) => [r.task, r.start]), ...[...d.stageEvents, ...d.checks, ...d.checkpoints, ...d.emus].map((e) => [e.task, e.ts])];
   for (const [id, ts] of referenced) {
     if (!id || known.has(id)) continue;
     known.add(id);
@@ -559,6 +565,9 @@ function snapshot() {
     t.lastActivity = Math.max(t.mtime || 0, ...tRuns.map((r) => r.lastTool?.ts || r.end || r.start || 0), ...d.stageEvents.filter((e) => e.task === t.id).map((e) => e.ts));
     t.finalCheck = d.checks.filter((c) => c.task === t.id).pop() || null;
     t.checkpoints = d.checkpoints.filter((c) => c.task === t.id && !c.skipped);
+    const lastByPlatform = {};
+    for (const e of d.emus.filter((x) => x.task === t.id)) lastByPlatform[e.platform] = e;
+    t.emulator = Object.values(lastByPlatform);
   }
   tasks.sort((a, b) => b.lastActivity - a.lastActivity);
   const pubspec = readText(path.join(ROOT, 'pubspec.yaml')) || '';
@@ -662,6 +671,14 @@ function start() {
       fs.createReadStream(html).pipe(res);
     } else if (url.pathname === '/api/ping') {
       json(res, { app: 'workflow-monitor', project: ROOT, demo: DEMO });
+    } else if (/^\/api\/screen\/[\w.-]+\.png$/.test(url.pathname)) {
+      const file = path.join(RUNTIME, 'screens', path.basename(url.pathname));
+      if (!fs.existsSync(file)) {
+        res.writeHead(404).end('not found');
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'max-age=3600' });
+      fs.createReadStream(file).pipe(res);
     } else if (url.pathname === '/api/state') {
       json(res, state());
     } else if (url.pathname === '/api/stream') {

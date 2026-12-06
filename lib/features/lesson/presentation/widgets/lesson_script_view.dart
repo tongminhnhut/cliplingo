@@ -117,45 +117,25 @@ class _LessonScriptViewState extends State<LessonScriptView> {
     // internally if it is ever taller than that), while the lines and the
     // vocabulary section keep scrolling in their own `Expanded` region
     // (spec NFR7 / AC25, review M1, kept intact).
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Column(
-          children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: constraints.maxHeight.isFinite
-                    ? constraints.maxHeight * 0.5
-                    : double.infinity,
-              ),
-              child: SingleChildScrollView(
-                child: _TopSlot(
-                  status: widget.status,
-                  failure: widget.failure,
-                  onRetry: widget.onRetry,
-                ),
-              ),
+    final index = widget.activeIndex;
+    final line = index != null && index >= 0 && index < widget.lines.length
+        ? widget.lines[index]
+        : null;
+    return Column(
+      children: [
+        _TopSlot(
+          status: widget.status,
+          failure: widget.failure,
+          onRetry: widget.onRetry,
+        ),
+        if (line != null) LessonLineTile(line: line, isActive: true),
+        if (widget.status == LessonStatus.ready)
+          Expanded(
+            child: SingleChildScrollView(
+              child: LessonVocabSection(entries: widget.vocabulary),
             ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.only(bottom: Spacing.s8),
-                child: Column(
-                  children: [
-                    const SizedBox(height: Spacing.s8),
-                    for (var i = 0; i < widget.lines.length; i++)
-                      LessonLineTile(
-                        key: _lineKeys[i],
-                        line: widget.lines[i],
-                        isActive: widget.activeIndex == i,
-                      ),
-                    if (widget.status == LessonStatus.ready)
-                      LessonVocabSection(entries: widget.vocabulary),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        );
-      },
+          ),
+      ],
     );
   }
 }

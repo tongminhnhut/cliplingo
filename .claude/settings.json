@@ -83,6 +83,16 @@
     ],
     "SessionStart": [
       {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/inmac/.local/bin/graphify hook-guard compact",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "hooks": [
           {
             "type": "command",
@@ -92,15 +102,10 @@
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wf-event.mjs",
             "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "compact",
-        "hooks": [
+          },
           {
             "type": "command",
-            "command": "/Users/inmac/.local/bin/graphify hook-guard compact",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/kit-version-check.mjs",
             "timeout": 10
           }
         ]
@@ -119,16 +124,6 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wf-event.mjs",
-            "timeout": 10
-          }
-        ]
-      },
-      {
         "matcher": "Bash|Grep",
         "hooks": [
           {
@@ -144,6 +139,16 @@
           {
             "type": "command",
             "command": "/Users/inmac/.local/bin/graphify hook-guard read",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wf-event.mjs",
             "timeout": 10
           }
         ]

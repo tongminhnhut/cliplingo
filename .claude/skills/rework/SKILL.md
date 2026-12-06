@@ -38,7 +38,7 @@ Delegate to **task-analyst**: "Task `<TASK-ID>`: requirements changed: <items>. 
 Append to `plan.md` one `Rework <n>` item per BUG/TWEAK (tag + Status `TODO`) so the work is traceable. Delegate by owner, in dependency order (API → LOGIC → UI), using the standard template plus: "This is rework <n> of feedback: <items>. Change only what the feedback requires. Add or update a regression test for every BUG." Read each new `handoff.md` entry. Checkpoint per layer: `fix(<scope>): <summary> [<TASK-ID>]`.
 
 ## 4. Tests (on demand)
-Do not run test-engineer or any extra test run here. The developer agents write the regression tests for their BUG fixes, and the SubagentStop hook runs only the test files they changed. Test-engineer and the changed-code check run in step 7 when the user approves, or when the user calls `/test-engineer`. Never run the full suite.
+Do not run test-engineer or any extra test run here. The developer agents write the regression tests for their BUG fixes, and the SubagentStop hook runs only the test files they changed. Test-engineer and the changed-code check run in step 6 when the user approves, or when the user calls `/test-engineer`. Never run the full suite.
 
 ## 5. Re-review (new diff only)
 Delegate to **code-reviewer**: "Task `<TASK-ID>`, rework review. Review only the commits since `<sha of the last pre-rework commit>` plus uncommitted changes, against the feedback items and spec.md." It saves `reviews/round-<N>.md` and updates `review.md`. Same loop as dev-workflow Stage 5 (at most 2 fix rounds, then ask the user).
@@ -46,7 +46,7 @@ Delegate to **code-reviewer**: "Task `<TASK-ID>`, rework review. Review only the
 ## 6. Tests and update of the pull request
 `stage <TASK-ID> pr gate "waiting for approval: test changed code + push"`. **GATE — always ask:** "Chạy test phần đã sửa rồi push lên PR?" Nothing below runs until the user says yes. On yes:
 1. Delegate to **test-engineer**: scope is only the code touched by this rework (commits since the last pre-rework commit plus uncommitted files). Fix any bug it reports via the owning agent and rerun only the affected tests.
-2. `node .claude/scripts/wf.mjs final-check <TASK-ID>` (analyze + only the tests of changed code, no full suite, no build; `--full` only on request). At most 2 fix attempts.
+2. `node .claude/scripts/wf.mjs final-check <TASK-ID>` (analyze + only the tests of changed code, no full suite, no build; `--full` only on request). At most 2 fix attempts. If the rework touched `lib/`, `android/` or `ios/`, also run `node .claude/scripts/wf.mjs emulator <TASK-ID>` (10-minute Bash timeout) and look at the screenshots; exit 2 is an environment problem — report it, do not block.
 3. Delegate to **pr-creator**: "Task `<TASK-ID>`: a PR already exists for this branch. Do not open a new one. Push the branch (never force), then add a PR comment summarising the rework (feedback item → fix), and update the PR description's test/verification section if it changed." If there is no PR yet, say so and offer `/ship`.
 
 ## Summary to the user

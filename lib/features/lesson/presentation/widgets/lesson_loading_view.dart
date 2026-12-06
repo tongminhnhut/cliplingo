@@ -31,10 +31,9 @@ class LessonLoadingView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (progress == null)
-                const CircularProgressIndicator()
-              else
-                LinearProgressIndicator(value: progress),
+              LinearProgressIndicator(value: progress),
+              const SizedBox(height: Spacing.s8),
+              Text(progress == null ? '…%' : '${(progress! * 100).round()}%'),
               const SizedBox(height: Spacing.s16),
               Text(
                 message,

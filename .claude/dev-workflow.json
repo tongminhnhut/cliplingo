@@ -46,5 +46,21 @@
         "fullOnly": true
       }
     ]
+  },
+  "emulator": {
+    "platforms": [
+      "android",
+      "ios"
+    ],
+    "runArgs": "--dart-define-from-file=config/dev.json",
+    "android": {
+      "avd": ""
+    },
+    "ios": {
+      "device": ""
+    },
+    "bootTimeoutSec": 240,
+    "screenshot": true,
+    "screenshotDelaySec": 5
   }
 }

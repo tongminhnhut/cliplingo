@@ -30,7 +30,7 @@ class LessonSceneTransformCard extends StatelessWidget {
         Spacing.s16,
         Spacing.s8,
       ),
-      padding: const EdgeInsets.all(Spacing.s16),
+      padding: const EdgeInsets.all(Spacing.s8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -41,12 +41,12 @@ class LessonSceneTransformCard extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: Spacing.s8),
-          const Divider(height: 1),
-          const SizedBox(height: Spacing.s8),
+          const SizedBox(height: Spacing.s4),
           Text(
             text,
-            style: theme.textTheme.bodyMedium?.copyWith(
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
               fontStyle: FontStyle.italic,
             ),
           ),

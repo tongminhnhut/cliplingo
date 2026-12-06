@@ -1,6 +1,6 @@
 ---
 name: dev-workflow
-description: Runs the pipeline for one task — analysis, architecture if needed, data layer, Cubit, UI, review-and-fix loop — by delegating to the specialist subagents, which pass work to each other through handoff files. Tests run only when the user asks for the PR (changed code only) or calls /test-engineer. Commits a checkpoint after each stage and reports progress to /workflow-monitor. Resumable. Add the word auto to skip the plan-approval gate.
+description: Builds one task end to end — analysis, architecture if needed, data layer, Cubit, UI, a quick static check, then builds and opens the app on an Android emulator / iOS simulator — by delegating to the specialist subagents, which pass work to each other through handoff files. Tests are not run here: they run in /dev-review (when the user wants the PR) or via /test-engineer. Commits a checkpoint after each stage and reports progress to /workflow-monitor. Code review and the pull request are a separate step: /dev-review. Resumable. Add the word auto to skip the plan-approval gate.
 argument-hint: "[TASK-ID] [auto] [task description]"
 disable-model-invocation: true
 ---
@@ -11,13 +11,17 @@ Arguments: $ARGUMENTS
 
 You are the orchestrator. You never write production code or tests yourself. You decide which agent runs next, give it a short prompt, and read the shared files to decide what happens after.
 
+This pipeline ends with the app running on an emulator/simulator. It does **not** review the code, run the test-engineer or the test suite, push or open a pull request — the user does that later with `/dev-review <TASK-ID>` (review + tests of the changed code + PR) or `/test-engineer`. Feedback on a finished task goes through `/rework <TASK-ID> <feedback>`.
+
 ## Pipeline helper
 All helper calls run from the project root and must use exactly this prefix (it is pre-approved):
 - Stage changes, for `/workflow-monitor`: `node .claude/scripts/wf.mjs stage <TASK-ID> <stage> <start|done|skipped|gate|blocked> ["short note"]`
-  Stages: `setup`, `analysis`, `architecture`, `implementation`, `tests`, `review`, `final-check`, `pr`, `rework`. Report `start` when a stage begins and `done`/`skipped`/`blocked` when it ends; `gate` while you wait for the user.
+  Stages of this pipeline: `setup`, `analysis`, `architecture`, `implementation`, `tests`, `final-check`, `emulator` (and `review`, `pr`, `rework` in the other commands). Report `start` when a stage begins and `done`/`skipped`/`blocked` when it ends; `gate` while you wait for the user.
 - Checkpoint commit: `node .claude/scripts/wf.mjs checkpoint <TASK-ID> <stage> "<type>(<scope>): <summary> [<TASK-ID>]"` — a Conventional Commit describing what the stage added. The script commits everything not ignored, and refuses on the default branch or when a secret-like file (`.env*`, keystores, `key.properties`, `config/prod.json`…) would be committed. If it refuses, stop and show the user.
-- Final check: `node .claude/scripts/wf.mjs final-check <TASK-ID> [--full]` — runs the steps in `.claude/dev-workflow.json`, by default with only the tests of changed code and without the build; `--full` adds the whole suite and the build.
+- Final check: `node .claude/scripts/wf.mjs final-check <TASK-ID> [--no-tests | --full]` — runs the steps in `.claude/dev-workflow.json`. Default: only the tests of changed code and no build; `--no-tests` skips tests too (used here); `--full` adds the whole suite and the build (only when the user asks).
 - Changed tests: `node .claude/scripts/wf.mjs changed-tests [--run]` — lists (or runs) the test files that cover the ticket's changes.
+- Emulator run: `node .claude/scripts/wf.mjs emulator <TASK-ID> [android|ios]` — run it with a 10-minute Bash timeout; the first iOS build alone can take several minutes.
+The helper commands for final check and emulator report their own stage events.
 
 ## 0. Setup
 1. Parse the arguments: the TASK-ID (first token that looks like an ID, e.g. `PROJ-123`; otherwise make a slug like `TASK-order-list`), whether the word `auto` is present, and the description (the rest).
@@ -25,11 +29,11 @@ All helper calls run from the project root and must use exactly this prefix (it 
 3. Preconditions — if one fails, report `stage setup blocked`, tell the user the exact command that fixes it, and stop:
    - `git rev-parse --verify HEAD` succeeds (a git repository with at least one commit).
    - `pubspec.yaml` exists.
-   - If `.fvmrc` exists, `flutter --version` reports the version pinned in it (the SessionStart hook puts `.fvm/flutter_sdk/bin` first on PATH). If it does not, use `fvm flutter` / `fvm dart` in every command and add "use `fvm flutter` / `fvm dart` for all commands" to every delegation prompt.
+   - If `.fvmrc` exists, `flutter --version` reports the version pinned in it (the SessionStart hook puts the pinned SDK first on PATH). If it does not, use `fvm flutter` / `fvm dart` in every command and add "use `fvm flutter` / `fvm dart` for all commands" to every delegation prompt.
 4. Branch: the default branch is `defaultBranch` in `.claude/dev-workflow.json` (fallback: `CLAUDE.md`). If `git branch --show-current` is the default branch, run `git checkout -b feature/<TASK-ID>-<slug>`.
 5. **Project graph:** if the `graphify` CLI exists (`command -v graphify`), run `graphify update .` (AST only, no LLM cost, a few seconds) so agents can navigate with `graphify query` / `graphify def` instead of reading many files. If it is missing, continue without it.
-6. **Resume check:** if `docs/tasks/<TASK-ID>/plan.md` already exists, read `plan.md`, `handoff.md` and `review.md`, tell the user in one line where the task stands, and continue from the first stage that is not finished. Do not redo finished stages.
-   If **every** stage is already finished (all plan items `DONE`, review approved, PR exists), do not run anything: tell the user this task is complete and that feedback goes through `/rework <TASK-ID> <feedback>`. Then stop.
+6. **Resume check:** if `docs/tasks/<TASK-ID>/plan.md` already exists, read `plan.md` and `handoff.md`, tell the user in one line where the task stands, and continue from the first stage that is not finished. Do not redo finished stages.
+   If **every** stage here is already finished, do nothing: tell the user the task is built and that `/dev-review <TASK-ID>` reviews it and opens the PR, and `/rework <TASK-ID> <feedback>` handles feedback. Then stop.
 7. `stage <TASK-ID> setup done`.
 
 ## How to delegate (every stage)
@@ -38,11 +42,12 @@ All helper calls run from the project root and must use exactly this prefix (it 
   > Task `<TASK-ID>`. Do plan items #<n>, #<m>. Read spec.md, plan.md and handoff.md in docs/tasks/<TASK-ID>/ first and append your handoff entry when done.
   Always keep the literal "Task `<TASK-ID>`" at the start — the monitor uses it to link the run to the task.
   If `graphify-out/graph.json` exists, add one line: "Use `graphify query/def/callers/outline` before grepping or reading many files; run `graphify update .` after you change code."
-- Models: task-analyst runs on Opus; every other agent runs on Sonnet (set in each agent's frontmatter). Do not override.
+- Models are set in each agent's frontmatter (task-analyst on Opus, all others on Sonnet). Do not override them.
 - After each agent returns, read its new `handoff.md` entry and the Status column in `plan.md`. Do not trust the summary alone.
 - If an item is `BLOCKED`, report `stage <TASK-ID> <current stage> blocked "<question>"`, stop the pipeline and show the user the blocker question. Resume when they answer.
 - Post one status line to the user after each stage, e.g. `✅ LOGIC done — OrdersCubit (load, loadMore), 9 tests passing`.
 - **Shared registration files** — `lib/app/di.dart`, `lib/app/router.dart`, `lib/l10n/arb/*.arb`, `pubspec.yaml` — are edited by one agent at a time. Never let two running agents own them.
+- **Fix owner by path** (used by the final check and emulator stages): `data/` or `domain/` → api-developer, `presentation/cubit/` → logic-developer, other `presentation/` → ui-developer, `test/` → test-engineer, build, platform folders (`android/`, `ios/`), config, DI or dependencies → architect.
 
 ## Stage 1 — Analysis
 `stage analysis start`. If `plan.md` does not exist, delegate to **task-analyst** with the TASK-ID and the description. If the description or ticket contains a design reference (Figma URL, screenshot path), pass it on so it lands under **Design** in `spec.md`.
@@ -61,34 +66,26 @@ Only if the plan has ARCH items not `DONE`: `stage architecture start`, delegate
 - Checkpoint after each layer that changed files (e.g. `feat(orders): data layer [PROJ-45]`, `feat(orders): OrdersCubit [PROJ-45]`, `feat(orders): order list UI [PROJ-45]`). `stage implementation done`.
 
 ## Stage 4 — Tests (on demand, not automatic)
-The pipeline does **not** run test-engineer or any extra test run here. Each developer agent already tests its own layer, and the SubagentStop hook runs `flutter analyze` plus only the test files that agent changed. Report `stage tests skipped "runs at PR step or via /test-engineer"` and go on. Never run the full suite (`flutter test` with no file arguments) anywhere in this pipeline unless the user asks for `--full`.
+Do not run test-engineer or any extra test run. Each developer agent already tests its own layer, and the SubagentStop hook runs `flutter analyze` plus only the test files that agent changed. Report `stage tests skipped "runs in /dev-review or via /test-engineer"`. Never run the whole suite (`flutter test` with no file arguments) unless the user asks.
 
-## Stage 5 — Review and fix loop (at most 2 fix rounds, so at most 3 reviews)
-```
-stage review start
-for round in 1, 2, 3:
-  delegate to code-reviewer ("Task <TASK-ID>, review round <round>") — it saves each round to docs/tasks/<TASK-ID>/reviews/round-<N>.md and the latest to review.md
-  read docs/tasks/<TASK-ID>/review.md
-  if verdict is APPROVE or APPROVE WITH COMMENTS -> stage review done; exit loop
-  if round == 3 -> stage review blocked; show the user the remaining BLOCKER/MAJOR findings and ask how to proceed; stop
-  group BLOCKER/MAJOR findings by owner agent (data layer -> api-developer, Cubit/State -> logic-developer,
-  widgets -> ui-developer, tests -> test-engineer, structure/DI/config -> architect) and delegate each group:
-     "Task <TASK-ID>: fix review findings <titles> from review.md round <round>"
-  each fixer is re-checked by the SubagentStop quality gate (flutter analyze + the test files it changed);
-  checkpoint "fix(<scope>): address review round <round> [<TASK-ID>]"
-```
+## Stage 5 — Quick static check
+`node .claude/scripts/wf.mjs final-check <TASK-ID> --no-tests`. It runs `flutter pub get`, code generation, `flutter gen-l10n`, the format check and `flutter analyze` — no tests, no build (the emulator stage builds the app).
+- On failure, read the printed tail and delegate the fix to the owner by path, then rerun. At most 2 fix attempts; after that, show the user the failure and stop.
+- If fixes were needed, checkpoint (`fix(<scope>): static check [<TASK-ID>]`).
 
-## Stage 6 — Tests and pull / merge request (only when the user wants the PR)
-`stage pr gate "waiting for approval: test changed code + push"`. **GATE — always ask the user, even in `auto` mode:** "Chạy test phần đã đổi rồi push và tạo PR?" Do nothing in this stage until they say yes. On yes:
-1. `stage tests start`. Delegate to **test-engineer** (scope: only the code changed by this ticket — it finds gaps against spec.md, adds only missing tests and runs only the tests of changed files). If it reports bugs, delegate each fix to the owner by path (`data/`,`domain/` → api-developer; `presentation/cubit/` → logic-developer; other `presentation/` → ui-developer; `test/` → test-engineer), then rerun only the affected test files. Checkpoint `test(<scope>): ... [<TASK-ID>]`. `stage tests done`.
-2. `node .claude/scripts/wf.mjs final-check <TASK-ID>` — runs pub get, codegen, l10n, format, analyze and **only the tests that cover changed code** (changed `*_test.dart` plus `test/<path>_test.dart` of each changed `lib/` file). No full suite and no build. Add `--full` only if the user asks. On failure: delegate the fix to the owner, rerun; at most 2 fix attempts, then show the failure and stop. Checkpoint if fixes were needed (`fix(<scope>): final check [<TASK-ID>]`).
-3. `stage pr start`, delegate to **pr-creator**, `stage pr done`.
+## Stage 6 — Run on emulator / simulator
+`node .claude/scripts/wf.mjs emulator <TASK-ID>`. For each platform in `emulator.platforms` of `.claude/dev-workflow.json` that the project has, it reuses a running emulator/simulator or boots one, builds and installs the debug app with `flutter run --no-resident`, opens it, and saves a screenshot to `.dev-workflow/screens/` (shown on `/workflow-monitor`).
+- Look at each screenshot it saved (Read the PNG) and check that the screen of this task, or at least the app, is visible and not a red error screen. Mention what you see in one line per platform.
+- Exit code 0 with a "warning: … unavailable" line: the app ran on at least one platform; another platform's emulator could not start (environment). Continue, and pass the printed fix hint to the user in the summary.
+- Exit code 2: no emulator/simulator could be started at all — an environment problem (broken AVD/system image, no simulator, Xcode/CocoaPods/Android SDK missing). It is not a code bug: show the user the printed hint and stop.
+- Exit code 1: the app failed to build or launch. Read the printed tail; code or platform-config failures go to the owner by path, then rerun only the failed platform (`... emulator <TASK-ID> <platform>`). At most 2 fix attempts.
+- If fixes were needed, checkpoint (`fix(<scope>): run on <platform> [<TASK-ID>]`).
+The emulator keeps running afterwards so the user can try the feature.
 
 ## Final summary to the user
 - What was built, by layer
-- Acceptance criteria: met / not met
-- Tests: written by the developer agents; test-engineer and the changed-code check run at the PR step (say if they have not run yet)
-- Review verdict, rounds used, and accepted MINOR/NIT items
+- Acceptance criteria: met / not met (as far as tests and the screenshots show)
+- Tests: written by the developer agents; not run beyond their own gate. test-engineer and the changed-code test run happen in `/dev-review`. Static check result
+- Emulator/simulator result per platform, with the screenshot paths
 - Checkpoint commits on the branch
-- PR/MR link, or the command to run next
-- Reminder: feedback after this point goes through `/rework <TASK-ID> <feedback>`
+- Next step, always: "Try it on the emulator. Then `/dev-review <TASK-ID>` reviews the code, tests the changed code and opens the pull request on GitHub; `/rework <TASK-ID> <feedback>` applies feedback; `/dev-skills` lists every command."

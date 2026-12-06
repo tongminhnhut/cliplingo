@@ -104,6 +104,7 @@ class LessonView extends StatelessWidget {
         child: switch (state.transcriptionStage) {
           TranscriptionStage.preparingAudio => LessonLoadingView(
             message: l10n.lessonPreparingAudio,
+            progress: 0,
           ),
           TranscriptionStage.uploading => LessonLoadingView(
             message: state.uploadPercent == null
@@ -111,7 +112,7 @@ class LessonView extends StatelessWidget {
                 : l10n.lessonUploadingProgress(state.uploadPercent!),
             semanticsLabel: l10n.lessonUploading,
             progress: state.uploadPercent == null
-                ? null
+                ? 0
                 : state.uploadPercent! / 100,
           ),
           TranscriptionStage.processing ||
