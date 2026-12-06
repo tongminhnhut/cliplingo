@@ -69,3 +69,6 @@ config/prod.json
 android/key.properties
 *.jks
 *.keystore
+
+# graphify (rebuilt locally with `graphify update .`)
+graphify-out/

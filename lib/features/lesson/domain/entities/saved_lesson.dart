@@ -9,6 +9,7 @@ final class SavedLesson extends Equatable {
     required this.videoPath,
     required this.lesson,
     required this.createdAt,
+    this.sceneTransform,
   });
 
   final int id;
@@ -18,6 +19,11 @@ final class SavedLesson extends Equatable {
   final ClipLesson lesson;
   final DateTime createdAt;
 
+  /// Transformative "reimagined scene" caption (TASK-007 spec FR5). `null`
+  /// means this row predates TASK-007 or the caption was absent/blank
+  /// (FR7, AC4); the UI shows no card in either case.
+  final String? sceneTransform;
+
   @override
   List<Object?> get props => [
     id,
@@ -26,5 +32,6 @@ final class SavedLesson extends Equatable {
     videoPath,
     lesson,
     createdAt,
+    sceneTransform,
   ];
 }

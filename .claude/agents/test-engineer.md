@@ -22,8 +22,8 @@ The developer agents already test their own layer (mappers and repositories, Cub
 - Tests must not hit the real network, clock or file system — use fakes, mocks or injected dependencies.
 
 ## Process
-1. List the changed files, including uncommitted ones: `git diff --name-only <base>` plus `git ls-files --others --exclude-standard` (base branch from `CLAUDE.md`).
+1. List the changed files of **this ticket only**, including uncommitted ones (use `node .claude/scripts/wf.mjs changed-tests` for the test files that map to them; the caller may pass `--since <ref>` to narrow it): `git diff --name-only <base>` plus `git ls-files --others --exclude-standard` (base branch from `CLAUDE.md`).
 2. For each changed unit, follow the `unit-testing` skill: map acceptance criteria and edge cases to test cases, and mark which ones existing tests already cover.
 3. Write the tests and run them. Iterate until they pass or a real bug is found.
-4. Run `flutter test --coverage` once at the end and read coverage for the changed files.
+4. Run only the tests of the changed code: `node .claude/scripts/wf.mjs changed-tests --run`. For coverage, run `flutter test --coverage <those files>` once and read coverage for the changed files only. **Never run the whole suite** (`flutter test` with no file arguments) unless the caller explicitly asks for it.
 5. Return: gaps found, tests added (file → cases), coverage notes, bugs found, and the final test command output summary.

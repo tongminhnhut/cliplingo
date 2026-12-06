@@ -7,6 +7,11 @@ class SavedClips extends Table {
   TextColumn get videoFile => text()();
   IntColumn get sizeBytes => integer()();
   IntColumn get createdAt => integer()();
+
+  /// Transformative "reimagined scene" caption (TASK-007 spec FR5).
+  /// Nullable, no default: `NULL` means a row saved before this task, or
+  /// the caption was absent/blank when saved (FR7, AC4).
+  TextColumn get sceneTransform => text().nullable()();
 }
 
 @DataClassName('StoredLessonLine')

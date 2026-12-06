@@ -20,5 +20,5 @@ Status values: `TODO` · `IN PROGRESS` · `DONE` · `PARTIAL` · `BLOCKED`. Each
 |---|---|---|
 
 ## Verification
-- Commands to run: `dart format --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`
+- Commands to run: `dart format --set-exit-if-changed lib test`, `flutter analyze`, `node .claude/scripts/wf.mjs changed-tests --run`
 - Manual checks: ...

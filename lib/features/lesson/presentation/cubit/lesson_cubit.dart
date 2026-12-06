@@ -105,6 +105,7 @@ class LessonCubit extends Cubit<LessonState> {
         savedLessonId: saved.id,
         lines: saved.lesson.lines,
         vocabulary: saved.lesson.vocabulary,
+        sceneTransform: saved.sceneTransform ?? '',
         activeIndex: activeLineIndexAt(saved.lesson.lines, _lastPosition),
       ),
     );
@@ -161,6 +162,7 @@ class LessonCubit extends Cubit<LessonState> {
         transcriptionStage: TranscriptionStage.preparingAudio,
         lines: const [],
         vocabulary: const [],
+        sceneTransform: '',
         activeIndex: () => null,
         failure: () => null,
       ),
@@ -247,6 +249,7 @@ class LessonCubit extends Cubit<LessonState> {
             status: LessonStatus.ready,
             lines: lesson.lines,
             vocabulary: lesson.vocabulary,
+            sceneTransform: lesson.sceneTransform,
             activeIndex: () => activeIndex,
             failure: () => null,
           ),

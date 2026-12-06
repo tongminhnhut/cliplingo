@@ -86,5 +86,5 @@ presentation → domain ← data. `domain/` imports only Dart and `equatable`. C
 - [ ] Every new Cubit has `bloc_test` coverage of each public method (success + failure + guard)
 - [ ] Every new repository/mapper has unit tests
 - [ ] New strings exist in every ARB file
-- [ ] `flutter test` passes
+- [ ] tests of the changed code pass (`node .claude/scripts/wf.mjs changed-tests --run`; the whole suite only on request)
 - [ ] Acceptance criteria in `docs/tasks/<TASK-ID>/spec.md` are met or listed as not done

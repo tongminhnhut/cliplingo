@@ -2,7 +2,8 @@
 // Pipeline helper for /dev-workflow. Run from the project root:
 //   node .claude/scripts/wf.mjs stage <TASK-ID> <stage> <start|done|skipped|gate|blocked> ["note"]
 //   node .claude/scripts/wf.mjs checkpoint <TASK-ID> <stage> ["<type>(<scope>): <summary>"]
-//   node .claude/scripts/wf.mjs final-check <TASK-ID>
+//   node .claude/scripts/wf.mjs final-check <TASK-ID> [--full]   (default: only tests of changed code, no build)
+//   node .claude/scripts/wf.mjs changed-tests [--run] [--since <ref>]   (lists, or runs, the tests that cover the changed code)
 // Every command appends an event to .dev-workflow/events.jsonl for /workflow-monitor.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const STAGES = ['setup', 'analysis', 'architecture', 'implementation', 'tests', 'review', 'final-check', 'pr'];
+const STAGES = ['setup', 'analysis', 'architecture', 'implementation', 'tests', 'review', 'final-check', 'pr', 'rework'];
 const STATUSES = ['start', 'done', 'skipped', 'gate', 'blocked'];
 const SECRET_RE =
   /(^|\/)(\.env(\..*)?|key\.properties|.*\.(jks|keystore|p12|pem|mobileprovision)|google-services\.json|GoogleService-Info\.plist|config\/(prod|staging)\.json)$/i;
@@ -111,10 +112,58 @@ function stepApplies(step) {
   return true;
 }
 
-function finalCheck([task]) {
-  if (!task) fail('usage: final-check <TASK-ID>', 64);
-  const steps = (config().finalCheck?.steps || []).filter(stepApplies);
-  emit({ ev: 'Stage', task, stage: 'final-check', status: 'start', note: steps.map((s) => s.name).join(' · ') });
+// Tests that cover what this ticket changed: changed *_test.dart files plus the
+// test/<same path>_test.dart of every changed lib/ file. `--since <ref>` narrows the base.
+function changedTestFiles(since) {
+  const base = since || config().defaultBranch || 'main';
+  const names = new Set();
+  const add = (r) => r.out.split('\n').filter(Boolean).forEach((f) => names.add(f));
+  add(git(['diff', '--name-only', `${base}...HEAD`]));
+  add(git(['diff', '--name-only', 'HEAD']));
+  add(git(['ls-files', '--others', '--exclude-standard']));
+  const tests = new Set();
+  for (const f of names) {
+    if (!f.endsWith('.dart') || f.endsWith('.g.dart')) continue;
+    if (f.startsWith('test/') && f.endsWith('_test.dart')) tests.add(f);
+    else if (f.startsWith('lib/')) tests.add(`test/${f.slice(4).replace(/\.dart$/, '_test.dart')}`);
+  }
+  return [...tests].filter((t) => fs.existsSync(path.join(ROOT, t))).sort();
+}
+
+function optValue(args, flag) {
+  const i = args.indexOf(flag);
+  return i >= 0 ? args[i + 1] : undefined;
+}
+
+function changedTests(args) {
+  const files = changedTestFiles(optValue(args, '--since'));
+  if (!args.includes('--run')) {
+    console.log(files.join('\n'));
+    return;
+  }
+  if (!files.length) {
+    console.log('changed-tests: no tests map to the changed code, nothing to run');
+    return;
+  }
+  console.log(`changed-tests: running ${files.length} test file(s)`);
+  const r = spawnSync('flutter', ['test', ...files], { stdio: 'inherit', env });
+  process.exit(r.status ?? 1);
+}
+
+function finalCheck(args) {
+  const task = args.find((a) => !a.startsWith('--'));
+  const full = args.includes('--full');
+  if (!task) fail('usage: final-check <TASK-ID> [--full]', 64);
+  const scoped = changedTestFiles();
+  const steps = (config().finalCheck?.steps || [])
+    .filter(stepApplies)
+    .filter((s) => full || !s.fullOnly)
+    .map((s) => {
+      if (full || s.scope !== 'changed') return s;
+      return scoped.length ? { ...s, cmd: `flutter test ${scoped.join(' ')}`, name: `${s.name} (${scoped.length} changed)` } : null;
+    })
+    .filter(Boolean);
+  emit({ ev: 'Stage', task, stage: 'final-check', status: 'start', note: `${full ? 'full' : 'changed only'}: ${steps.map((s) => s.name).join(' · ')}` });
   const results = [];
   for (const step of steps) {
     const started = Date.now();
@@ -131,12 +180,13 @@ function finalCheck([task]) {
     }
     console.log(`✔ ${step.name} (${((Date.now() - started) / 1000).toFixed(1)}s)`);
   }
+  if (!full && !scoped.length) console.log('(no tests map to the changed code — test step skipped)');
   emit({ ev: 'FinalCheck', task, ok: true, steps: results });
   emit({ ev: 'Stage', task, stage: 'final-check', status: 'done' });
-  console.log('final-check: all steps passed');
+  console.log(`final-check${full ? ' (full)' : ''}: all steps passed`);
 }
 
 const [cmd, ...args] = process.argv.slice(2);
-const commands = { stage, checkpoint, 'final-check': finalCheck };
-if (!commands[cmd]) fail('commands: stage | checkpoint | final-check', 64);
+const commands = { stage, checkpoint, 'final-check': finalCheck, 'changed-tests': changedTests };
+if (!commands[cmd]) fail('commands: stage | checkpoint | final-check | changed-tests', 64);
 commands[cmd](args);

@@ -13,6 +13,7 @@ import 'package:cliplingo/features/lesson/domain/entities/lesson_source.dart';
 import 'package:cliplingo/features/lesson/domain/entities/transcription_progress.dart';
 import 'package:cliplingo/features/lesson/presentation/cubit/lesson_cubit.dart';
 import 'package:cliplingo/features/lesson/presentation/widgets/lesson_loading_view.dart';
+import 'package:cliplingo/features/lesson/presentation/widgets/lesson_scene_transform_card.dart';
 import 'package:cliplingo/features/lesson/presentation/widgets/lesson_script_view.dart';
 import 'package:cliplingo/features/lesson/presentation/widgets/lesson_video_player.dart';
 import 'package:flutter/material.dart';
@@ -69,6 +70,12 @@ class LessonView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: Spacing.s8),
+              BlocSelector<LessonCubit, LessonState, String>(
+                selector: (state) => state.sceneTransform,
+                builder: (context, sceneTransform) => sceneTransform.isEmpty
+                    ? const SizedBox.shrink()
+                    : LessonSceneTransformCard(text: sceneTransform),
+              ),
               Expanded(
                 child: BlocBuilder<LessonCubit, LessonState>(
                   buildWhen: (previous, current) =>

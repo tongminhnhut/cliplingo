@@ -87,7 +87,9 @@ class SavedLessonRepositoryImpl implements SavedLessonRepository {
       lesson: ClipLesson(
         lines: lines.map((line) => line.toDomain()).toList(),
         vocabulary: words.map((word) => word.toDomain()).toList(),
+        sceneTransform: clip.sceneTransform ?? '',
       ),
+      sceneTransform: clip.sceneTransform,
     );
   }
 
@@ -136,6 +138,11 @@ class SavedLessonRepositoryImpl implements SavedLessonRepository {
                 videoFile: relative,
                 sizeBytes: size,
                 createdAt: now.millisecondsSinceEpoch,
+                // Blank caption is stored as NULL, same as "absent" (FR5,
+                // FR7): the UI treats both identically.
+                sceneTransform: lesson.hasSceneTransform
+                    ? Value(lesson.sceneTransform)
+                    : const Value.absent(),
               ),
             );
         await _db.batch((batch) {
@@ -173,6 +180,9 @@ class SavedLessonRepositoryImpl implements SavedLessonRepository {
           videoPath: videoPath,
           lesson: lesson,
           createdAt: now,
+          sceneTransform: lesson.hasSceneTransform
+              ? lesson.sceneTransform
+              : null,
         ),
       );
     } on Object {

@@ -19,6 +19,7 @@ final class LessonState extends Equatable {
     this.status = LessonStatus.initial,
     this.lines = const [],
     this.vocabulary = const [],
+    this.sceneTransform = '',
     this.activeIndex,
     this.failure,
     this.transcriptionStage,
@@ -39,6 +40,10 @@ final class LessonState extends Equatable {
 
   /// Set only in [LessonStatus.ready]. May be empty.
   final List<VocabEntry> vocabulary;
+
+  /// Set only in [LessonStatus.ready]. Empty string means the "reimagined
+  /// scene" card is not shown (TASK-007 FR7, AC2, AC4).
+  final String sceneTransform;
 
   /// Index into [lines] of the line being spoken, or null when none is
   /// active (spec A7).
@@ -72,6 +77,7 @@ final class LessonState extends Equatable {
     int? savedLessonId,
     List<LessonLine>? lines,
     List<VocabEntry>? vocabulary,
+    String? sceneTransform,
     int? Function()? activeIndex,
     Failure? Function()? failure,
   }) {
@@ -88,6 +94,7 @@ final class LessonState extends Equatable {
       status: status ?? this.status,
       lines: lines ?? this.lines,
       vocabulary: vocabulary ?? this.vocabulary,
+      sceneTransform: sceneTransform ?? this.sceneTransform,
       activeIndex: activeIndex != null ? activeIndex() : this.activeIndex,
       failure: failure != null ? failure() : this.failure,
     );
@@ -98,6 +105,7 @@ final class LessonState extends Equatable {
     status,
     lines,
     vocabulary,
+    sceneTransform,
     activeIndex,
     failure,
     transcriptionStage,

@@ -162,6 +162,10 @@
   "@lessonNoNewWords": {
     "description": "Shown in the vocabulary section when generation succeeds with zero vocabulary entries."
   },
+  "lessonSceneTransformTitle": "A different take on this scene",
+  "@lessonSceneTransformTitle": {
+    "description": "Title of the card showing the AI-reimagined (transformative) scene caption. The caption body itself is always Vietnamese, this title follows the UI locale (TASK-007 FR6, FR8)."
+  },
   "lessonVideoUnavailable": "Video unavailable",
   "@lessonVideoUnavailable": {
     "description": "Shown instead of the player when the clip path is missing or cannot be decoded."

@@ -20,7 +20,10 @@
       "Bash(fvm flutter *)",
       "Bash(fvm dart *)",
       "Bash(node .claude/scripts/wf.mjs *)",
-      "Bash(node .claude/workflow-monitor/server.mjs *)"
+      "Bash(node .claude/workflow-monitor/server.mjs *)",
+      "Bash(graphify *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr diff *)"
     ],
     "deny": [
       "Bash(git push --force *)",
@@ -91,6 +94,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/inmac/.local/bin/graphify hook-guard compact",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -111,6 +124,26 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wf-event.mjs",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/inmac/.local/bin/graphify hook-guard search",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/inmac/.local/bin/graphify hook-guard read",
             "timeout": 10
           }
         ]

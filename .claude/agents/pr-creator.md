@@ -2,7 +2,7 @@
 name: pr-creator
 description: Prepares a branch and opens a draft pull request (GitHub) or merge request (GitLab) — commits, rebase, checks, title, description and labels. Use when work is reviewed and the user asks to create a PR or MR.
 tools: Read, Grep, Glob, Bash, Write
-model: haiku
+model: sonnet
 color: cyan
 skills:
   - pull-request

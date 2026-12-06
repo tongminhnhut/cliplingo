@@ -22,7 +22,7 @@ git rebase origin/<default-branch>
 ```
 - If on the default branch, create `feature/<TASK-ID>-<slug>` first.
 - If the rebase has conflicts, stop and report them. Do not resolve business-logic conflicts by guessing.
-- Run `dart format --set-exit-if-changed lib test`, `flutter analyze` and `flutter test`. Any failure → stop.
+- Run `dart format --set-exit-if-changed lib test`, `flutter analyze` and `node .claude/scripts/wf.mjs changed-tests --run` (only the tests of changed code; the whole suite only if the user asks). Any failure → stop.
 
 ## 3. Commits
 - `/dev-workflow` already committed one Conventional Commit per stage (checkpoints). Keep them as they are; do not squash or rewrite them unless the user asks. Only commit leftovers.

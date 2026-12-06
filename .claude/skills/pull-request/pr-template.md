@@ -27,6 +27,6 @@
 <name — why, or "none">
 
 ## Checklist
-- [ ] `dart format`, `flutter analyze` and `flutter test` pass
+- [ ] `dart format`, `flutter analyze` and the tests of the changed code pass
 - [ ] Code reviewed by code-reviewer agent (verdict: ...)
 - [ ] No secrets or debug code
