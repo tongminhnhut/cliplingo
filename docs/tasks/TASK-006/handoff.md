@@ -174,3 +174,95 @@ Verified with real network calls on iPhone 17 Pro Max simulator, no mocks:
 Not verified (environment limits — no Android device, and this simulator is shared with several other concurrent sessions and had a stuck system Photos-picker overlay that resisted `simctl terminate`/relaunch, confirmed unrelated to our app's code): Android entirely, airplane-mode/kill-relaunch reopen via UI (DB check above stands in), cancel mid-extraction/upload, delete-video-by-hand, TalkBack/VoiceOver, text-scale 2.0 landscape, aspect-ratio/letterbox visual check, 12dp control-bar margin visual check, `.mov`/`.webm`/no-audio/non-AAC clips, licenses page, IPA size.
 
 **Recommendation:** code-reviewer can proceed with a static review; the remaining checklist items should be run on a dedicated simulator or physical device (ideally Android too) before this branch is merged.
+
+## 4. code-reviewer — 2026-12-06 (Round 1)
+**Status:** DONE
+**Plan items:** none owned; reviewed items #1–#14 (code) and the disclosed state of #2/#17.
+
+Reviewed the full diff `feature/TASK-005-ui-redesign..feature/TASK-006-transcribe-perf-persistence`
+(59 files, +9577/−346) plus `docs/tasks/TASK-006/review.md` written this round. Ran
+`dart format --set-exit-if-changed lib test` (✅ 111 files, 0 changed), `flutter analyze`
+(✅ no issues), `flutter test` (✅ 102 passed).
+
+**Verdict: APPROVE WITH COMMENTS.** No blockers.
+
+**MAJOR (owner: api-developer or logic-developer, whoever picks it up):**
+- Unlogged, silent `on Object` exception swallowing around audio extraction in
+  `lib/features/lesson/data/repositories/transcription_repository_impl.dart:80-99` and
+  `lib/features/lesson/data/datasources/audio_extractor.dart:42-106`. This is the exact
+  catch site that hid the `createTemp` bug (handoff #2) — it still has zero logging, so any
+  future exception there will again silently fall back to full-video upload with no trace.
+  Fix: log the caught error's type (no paths/bodies, matching existing privacy conventions)
+  in both spots.
+
+**MINOR (no owner required, author's discretion):**
+- `GlassTokens.videoBackdrop` / `AppPalette.videoBackdropLight`/`videoBackdropDark` are now
+  dead code (unused since the backdrop went transparent) but still wired through
+  `copyWith`/`lerp`; ADR-0006 not updated. Already flagged by the architect as deferred to
+  the reviewer — recorded here as optional cleanup, not required before merge.
+- `home_lesson_entry.dart` was not split out as the plan specified; the tappable row is
+  inlined in `home_day_section.dart` instead. Functionally correct and within the file-size
+  convention; purely structural, no action required.
+
+Full findings with file/line detail, reasoning and suggested fixes are in
+`docs/tasks/TASK-006/review.md` (Round 1).
+
+**Checks:** `dart format` ✅ · `flutter analyze` ✅ no issues · `flutter test` ✅ 102 passed
+
+**Notes for pr-creator:** this branch can proceed to a PR. Mention in the PR description that
+manual device verification (plan item #17) is partial (iOS simulator only, no Android) —
+already disclosed in handoff #3, not a merge blocker per the task's own instructions, but
+worth a line in the PR body so reviewers/PO know it is outstanding.
+
+**Blockers / questions:** none.
+
+## 5. api-developer — 2026-12-06 (Round 1 MAJOR fix)
+**Status:** DONE
+**Plan items:** #3, #5 (logging-only follow-up; no behaviour change)
+
+Fixed the review Round 1 MAJOR finding: both `on Object` catch blocks around the
+audio probe/extract flow silently swallowed every exception with zero logging —
+the exact pattern that already hid the `createTemp` bug (handoff #2) for an
+unknown amount of time, since the mocked test suite cannot catch a
+silently-swallowed real exception.
+
+**Files changed:**
+- `lib/features/lesson/data/datasources/audio_extractor.dart`: `AudioExtractor`
+  gained a `Logger` field (`AudioExtractor({Logger? logger})`, no longer
+  `const` — the only call site's default changed accordingly, see below). The
+  outer `on Object catch (error, stackTrace)` in `extract()` now logs
+  `'Audio extraction unavailable: ${error.runtimeType}'` via `_logger.w(...)`
+  with the stack trace, before returning `ExtractionFailed()` (unchanged
+  fallback behaviour).
+- `lib/features/lesson/data/repositories/transcription_repository_impl.dart`:
+  the constructor's `AudioExtractor extractor = const AudioExtractor()`
+  default became `AudioExtractor? extractor` / `_extractor = extractor ??
+  AudioExtractor()` (DI call site in `lib/app/di.dart` is unaffected — it never
+  passed `extractor` explicitly). The `on Object { // comment, no log }` around
+  temp-dir creation + `_extractor.extract(...)` now catches `(error,
+  stackTrace)` and logs `'Audio extraction unavailable:
+  ${error.runtimeType}'` via `_logger.w(...)` with the stack trace, before
+  falling through to the existing `ExtractionFailed` / fallback-to-full-video
+  path (unchanged).
+
+No paths, file contents or exception messages are logged in either spot —
+only `runtimeType` and stack trace — per NFR6 and the review's explicit
+instruction. No new exception types are caught/rethrown; this is a
+logging-only change, not a behaviour change, as instructed.
+
+**Contracts for the next agent:** unchanged — `AudioExtractor.extract(String
+clipPath, Directory directory, {CancellationSignal? cancellation})` and
+`TranscriptionRepository.transcribe(...)` signatures are identical to before
+this fix.
+
+**Checks:** `dart format` ✅ (2 files, 0 changed) · `flutter analyze` ✅ no
+issues · `flutter test` ✅ 102 passed, 0 failed.
+
+**Notes for code-reviewer (Round 2):** No automated test was added for these
+two catch blocks specifically (per the task instruction: "no new tests per
+task instruction" — only the existing 102-test suite was run). If a
+regression test for the logging itself is wanted later, it would need to
+inject a `Logger`/`AudioExtractor` double that throws, which the existing
+mocked `AudioExtractor` test doubles do not currently support.
+
+**Blockers / questions:** none.

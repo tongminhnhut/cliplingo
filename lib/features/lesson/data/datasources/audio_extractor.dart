@@ -10,6 +10,7 @@ import 'package:ffmpeg_kit_flutter_new_audio/log_redirection_strategy.dart';
 import 'package:ffmpeg_kit_flutter_new_audio/media_information_session.dart';
 import 'package:ffmpeg_kit_flutter_new_audio/return_code.dart';
 import 'package:ffmpeg_kit_flutter_new_audio/session.dart';
+import 'package:logger/logger.dart';
 import 'package:path/path.dart' as p;
 
 sealed class AudioExtractionResult {
@@ -31,7 +32,9 @@ final class ExtractionFailed extends AudioExtractionResult {
 
 /// The caller owns the per-request directory, including partial outputs.
 class AudioExtractor {
-  const AudioExtractor();
+  AudioExtractor({Logger? logger}) : _logger = logger ?? Logger();
+
+  final Logger _logger;
 
   Future<AudioExtractionResult> extract(
     String clipPath,
@@ -101,7 +104,14 @@ class AudioExtractor {
         path,
       ]);
       return success ? AudioExtracted(path) : const ExtractionFailed();
-    } on Object {
+    } on Object catch (error, stackTrace) {
+      // Never log the clip path or any extracted content (NFR6) — only the
+      // error type/stack trace, so a silent fallback is at least visible in
+      // debug logs (see docs/tasks/TASK-006/review.md Round 1, MAJOR finding).
+      _logger.w(
+        'Audio extraction unavailable: ${error.runtimeType}',
+        stackTrace: stackTrace,
+      );
       return const ExtractionFailed();
     }
   }

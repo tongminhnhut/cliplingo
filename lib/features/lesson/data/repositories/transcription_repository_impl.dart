@@ -39,10 +39,10 @@ class TranscriptionRepositoryImpl implements TranscriptionRepository {
     this._api, {
     bool Function(String path)? fileExists,
     int Function(String path)? fileSize,
-    AudioExtractor extractor = const AudioExtractor(),
+    AudioExtractor? extractor,
     Future<Directory> Function() tempDirProvider = getTemporaryDirectory,
     Logger? logger,
-  }) : _extractor = extractor,
+  }) : _extractor = extractor ?? AudioExtractor(),
        _tempDirProvider = tempDirProvider,
        _fileExists = fileExists ?? _defaultFileExists,
        _fileSize = fileSize ?? _defaultFileSize,
@@ -94,8 +94,16 @@ class TranscriptionRepositoryImpl implements TranscriptionRepository {
           workingDirectory,
           cancellation: cancellation,
         );
-      } on Object {
+      } on Object catch (error, stackTrace) {
         // A temporary directory or the native plugin can be unavailable.
+        // Never log the clip path or any extracted content (NFR6) — only
+        // the error type/stack trace, so a silent fallback to full-video
+        // upload is at least visible in debug logs (see
+        // docs/tasks/TASK-006/review.md Round 1, MAJOR finding).
+        _logger.w(
+          'Audio extraction unavailable: ${error.runtimeType}',
+          stackTrace: stackTrace,
+        );
       }
       if (cancellation?.isCancelled ?? false) {
         return const Err(UnknownFailure());
