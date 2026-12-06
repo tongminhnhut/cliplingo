@@ -47,11 +47,11 @@ class LessonVideoPlayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final frameHeight = MediaQuery.sizeOf(context).height * 0.25;
     if (unavailable) {
-      return SizedBox(height: frameHeight, child: const _VideoUnavailable());
+      return _FrameArea(height: frameHeight, child: const _VideoUnavailable());
     }
     final controller = this.controller;
     if (controller == null) {
-      return SizedBox(
+      return _FrameArea(
         height: frameHeight,
         child: const Center(child: CircularProgressIndicator()),
       );
@@ -60,7 +60,7 @@ class LessonVideoPlayer extends StatelessWidget {
       valueListenable: controller,
       builder: (context, value, _) {
         if (!value.isInitialized) {
-          return SizedBox(
+          return _FrameArea(
             height: frameHeight,
             child: const Center(child: CircularProgressIndicator()),
           );
@@ -149,6 +149,24 @@ class _LessonPlaybackControls extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Same solid-black frame area as [FixedAspectVideoFrame], used while the
+/// video is unavailable or still loading so the placeholder doesn't flash a
+/// different background.
+class _FrameArea extends StatelessWidget {
+  const _FrameArea({required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: Colors.black,
+      child: SizedBox(width: double.infinity, height: height, child: child),
     );
   }
 }

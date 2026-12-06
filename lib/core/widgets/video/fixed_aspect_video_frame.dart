@@ -1,11 +1,11 @@
-import 'package:cliplingo/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 /// Full-width frame around [child] (a `VideoPlayer`), fitted without
 /// cropping (FR9-FR11, AC13-AC15, AC17): the frame stretches to the full
 /// available width at [height], and the video is centered and scaled to
 /// fit inside it (`BoxFit.contain`), so portrait clips are pillarboxed and
-/// very wide clips are letterboxed. The bars are transparent.
+/// very wide clips are letterboxed. The frame itself is solid black, like a
+/// standard video player, and the video has square corners (no radius).
 ///
 /// Used on both the Import preview and the Lesson player, so it lives in
 /// `core/` (NFR7, ADR-0004/0005).
@@ -38,7 +38,6 @@ class FixedAspectVideoFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glass = Theme.of(context).glass;
     final hasVideoSize = videoSize.width > 0 && videoSize.height > 0;
     final frame = Stack(
       fit: StackFit.expand,
@@ -52,10 +51,7 @@ class FixedAspectVideoFrame extends StatelessWidget {
                 constraints.biggest,
               ).destination;
               return Center(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(glass.radius),
-                  child: SizedBox.fromSize(size: size, child: child),
-                ),
+                child: SizedBox.fromSize(size: size, child: child),
               );
             },
           )
@@ -64,6 +60,9 @@ class FixedAspectVideoFrame extends StatelessWidget {
         ?overlay,
       ],
     );
-    return SizedBox(width: double.infinity, height: height, child: frame);
+    return ColoredBox(
+      color: Colors.black,
+      child: SizedBox(width: double.infinity, height: height, child: frame),
+    );
   }
 }
